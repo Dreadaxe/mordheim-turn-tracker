@@ -13,7 +13,7 @@ export const reminders = [
   { phase: 0, substep: 0, condition: 'always', text: 'Au début du tour de la bande active, vérifiez si au moins 25 % de ses figurines sont hors de combat, selon le décompte ci-dessous. Si le seuil est atteint, faites le test de déroute maintenant. En cas d’échec, la bande perd et la partie s’arrête.', source: sources.psychology + '#the-rout-test' },
   { phase: 0, substep: 1, condition: 'always', text: 'Ralliement : tentez de faire cesser la fuite des guerriers déjà en fuite. Si le test échoue, ils continuent de fuir. Blessures : les guerriers déjà à terre peuvent se relever. Ceux qui commencent le tour sonnés passent seulement à terre.', source: sources.recovery },
   { phase: 2, condition: 'always', text: 'Une figurine engagée ne peut pas tirer. Choisissez d’abord une cible selon la priorité ci-dessous, puis mesurez la portée. Si la cible est hors de portée, le tir est perdu.', source: sources.shooting },
-  { phase: 3, condition: 'always', text: 'Les guerriers engagés des deux bandes combattent. Vérifiez l’ordre des attaques, puis les tests « Tout seul » à la fin de la phase de la bande active.', source: sources.combat },
+  { phase: 3, condition: 'always', text: 'Les guerriers engagés des deux bandes combattent. Vérifiez l’ordre des attaques, puis les tests « Seul contre Tous » à la fin de la phase de la bande active.', source: sources.combat },
   { phase: 0, condition: 'down', text: 'Confirmez si cette figurine se relève. Elle se déplace à demi-vitesse, ne court ni ne charge, et frappe en dernier ce tour.', source: sources.injury },
   { phase: 0, condition: 'stunned', text: 'Faites passer la figurine de sonnée à terre à la récupération de sa bande.', source: sources.recovery },
   { phase: 0, condition: 'fleeing', text: 'Si le ralliement est possible, lancez 2D6. Un résultat inférieur ou égal au Commandement met fin à la fuite. Le guerrier rallié ne peut ni se déplacer ni tirer ce tour. En cas d’échec, il continue de fuir.', source: sources.recovery },
@@ -66,4 +66,10 @@ export const shootingPriority = [
   { label: 'Fuite et blessures', text: 'Vous pouvez tirer sur les ennemis en fuite, à terre ou sonnés, ou les ignorer pour viser un autre ennemi.', source: sources.shooting + '#closest-target' },
   { label: 'Grande cible', text: 'Vous pouvez toujours choisir une Grande cible visible et autorisée, même si elle est plus éloignée ou à couvert.', source: sources.shooting + '#closest-target' },
   { label: 'Tir en hauteur', text: 'À plus de 2 ps au-dessus de la table, vous pouvez choisir la cible visible autorisée de votre choix. Si des ennemis pouvant être pris pour cible sont visibles dans le même bâtiment, vous devez viser l’un d’eux.', source: sources.shooting + '#shooting-from-an-elevated-position' }
+];
+
+export const allAlone = [
+  'À la fin de sa propre phase de corps à corps, un guerrier doit tester s’il combat seul au moins deux adversaires et n’a aucun allié dans un rayon de 6 ps. Les alliés à terre, sonnés ou en fuite ne comptent pas.',
+  'Lancez 2D6. Si le résultat est inférieur ou égal à son Commandement, le guerrier reste au combat.',
+  'En cas d’échec, chaque adversaire peut lui infliger une touche automatique. S’il survit, il fuit de 2D6 ps droit à l’opposé de ses adversaires. Il pourra tenter de se rallier au début de son prochain tour.'
 ];

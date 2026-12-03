@@ -237,3 +237,26 @@ a { color: var(--gold) }
 .shot-thresholds > div { display: flex; align-items: baseline; gap: .35rem }
 .shot-thresholds dt { color: var(--muted); font-size: .875rem }
 .shot-thresholds dd { margin: 0; color: var(--phase-accent); font-weight: 700 }
+
+.melee-loadout, .melee-weapons li { border-top: 1px solid var(--line); padding-top: .35rem; margin-top: .45rem }
+.melee-base, .melee-weapon-line, .combat-wounds { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem }
+.melee-base { color: var(--muted); font-variant-numeric: tabular-nums }
+.melee-base strong, .melee-weapon-line span { color: var(--phase-accent) }
+.melee-weapons { list-style: none; padding: 0; margin: .35rem 0 0 }
+.melee-weapons .gear { margin: .2rem 0 }
+.combat-wounds { margin-top: .4rem; font-variant-numeric: tabular-nums }
+.combat-wounds output { min-width: 3rem; text-align: center; font-weight: 700 }
+.combat-rule { margin: .7rem 0 }
+.rule-popover { color: var(--text); background: var(--panel); width: min(32rem, calc(100vw - 2rem)); max-height: 80vh }
+.rule-popover::backdrop { background: rgb(0 0 0 / 40%) }
+.figure-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap }
+.figure-heading strong { display: block }
+.figure-heading small { display: block; color: var(--muted); font-size: .875rem }
+.figure-heading .profile-stats { margin: 0 }
+.shot-targets summary { font-weight: 600 }
+.shot-targets { margin-top: 16px }
+.target-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0 }
+.target-row + .target-row { border-top: 1px solid var(--line) }
+.target-row label { margin: 0; flex: 0 1 155px }
+.target-actions { flex: 0 1 175px; min-width: 0 }
+.target-actions label + label { margin-top: .5rem }
