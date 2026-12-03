@@ -463,6 +463,7 @@ function pendingTurnTests(team) {
 }
 
 function play(battle) {
+  const turn = round(battle);
   const active = activeIndex(battle);
   const step = phase(battle);
   const team = battle.teams[active];
@@ -473,7 +474,10 @@ function play(battle) {
   const showRout = step === 0 && substep === 0;
   const summary = step === 3 && substep === 1;
   return `<div class="battle-shell tone-${step}"><section class="turnbar">
-    <div class="turn-head"><div><p class="eyebrow">Tour ${round(battle)} · Bande active</p><h1>${escape(team.name)}</h1></div>
+    <div class="turn-head"><div><p class="eyebrow turn-label"><span>Tour ${turn} · Bande active</span>
+      <span class="turn-markers" aria-hidden="true">${Array.from({ length: turn }, (_, index) =>
+        `<span class="turn-marker${index === turn - 1 ? ' current' : ''}"></span>`).join('')}</span>
+    </p><h1>${escape(team.name)}</h1></div>
     <div class="actions">${button('Annuler la saisie', 'undo', data.history.length ? '' : 'disabled')}
     ${button('Terminer la bataille', 'finish', 'class="quiet"')}</div></div>
     ${progress(phases, step, 'Phases du tour')}

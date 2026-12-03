@@ -161,6 +161,11 @@ a { color: var(--gold) }
 .turn-head { display: flex; gap: 12px; align-items: center; justify-content: space-between }
 .turn-head h1 { font-size: clamp(1.13rem, 3vw, 1.65rem) }
 .turn-head .eyebrow { font-size: .875rem; margin-bottom: 2px }
+.turn-label, .turn-markers { display: flex; flex-wrap: wrap; align-items: center }
+.turn-label { gap: 4px 8px }
+.turn-markers { gap: 4px }
+.turn-marker { width: .55rem; height: .55rem; border: 1px solid currentColor; flex: none }
+.turn-marker.current { background: currentColor }
 .battle-content { max-width: 860px; margin: auto }
 .decision-title { margin: 24px 0 16px; border-left: 3px solid var(--phase-accent); padding-left: 12px }
 .decision-title .eyebrow { color: var(--phase-accent) }
