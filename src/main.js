@@ -1,3 +1,4 @@
+import { groupTurnTests, turnTests } from './turn-tests.js';
 import { scenarioGroups, scenarioIndex, scenarioSite, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
 import { rangedWeapon } from './weapons.js';
@@ -71,6 +72,11 @@ function editor(slot, side) {
       <p>Par défaut, la figurine et sa perte comptent. Cochez une exclusion si une règle spéciale le prévoit.</p>
       <label class="check"><input data-group-field="routCounts" type="checkbox" ${group.routCounts === false ? 'checked' : ''}> Exclure ses pertes du calcul de déroute</label>
       <label class="check"><input data-group-field="routParticipant" type="checkbox" ${group.routParticipant === false ? 'checked' : ''}> Exclure la figurine de l’effectif de déroute</label>
+    </details>
+    <details><summary>Tests de début de tour${groupTurnTests(group, roster.faction).length ? ' · prévus' : ''}</summary>
+      ${Object.entries(turnTests).map(([key, { label }]) => `<label class="check">
+        <input type="checkbox" data-turn-test="${key}" ${groupTurnTests(group, roster.faction).includes(key) ? 'checked' : ''}> ${label}
+      </label>`).join('')}
     </details>
     ${group.source ? `<details><summary>Passage source</summary><pre>${escape(group.source)}</pre></details>` : ''}
   </div>`;
@@ -297,6 +303,26 @@ function turnSummary(battle) {
   </section>`;
 }
 
+function pendingTurnTests(team) {
+  const tests = Object.entries(turnTests).map(([key, rule]) => ({
+    ...rule,
+    participants: figures(team).filter(({ group, figure }) => figure.state !== 'out' &&
+      (key !== 'animosity' || !figure.engaged) && groupTurnTests(group, team.faction).includes(key))
+  })).filter(rule => rule.participants.length);
+  if (!tests.length) return '';
+  return `<section class="panel turn-tests">
+    <h3>Tests de début de tour</h3>
+    ${tests.map(rule => `<div class="rule">
+      <strong>${escape(rule.label)}</strong>
+      <p>${escape(rule.text)} ${ref(rule.source)}</p>
+      <ul>${rule.participants.map(({ figure, group }) => {
+        const leadership = groupStats(group, team.faction).Cd;
+        return `<li>${escape(figure.name)}${rule.label === 'Stupidité' && leadership != null ? ` · Cd ${escape(leadership)}` : ''}</li>`;
+      }).join('')}</ul>
+    </div>`).join('')}
+  </section>`;
+}
+
 function play(battle) {
   const active = activeIndex(battle);
   const step = phase(battle);
@@ -333,6 +359,7 @@ function play(battle) {
       ${ref(sources.psychology)}</div>` : ''}
     ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
   </${showRout ? 'section' : 'details'}>
+  ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   <details class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
@@ -453,6 +480,13 @@ app.addEventListener('input', ({ target }) => {
     const key = target.dataset.characteristic;
     if (target.value === '') delete group.stats[key];
     else group.stats[key] = Number(target.value);
+    invalidate(slot, target);
+  } else if (target.dataset.turnTest) {
+    const tests = new Set(groupTurnTests(group, slot.draft.faction));
+    if (target.checked) tests.add(target.dataset.turnTest);
+    else tests.delete(target.dataset.turnTest);
+    group.turnTests = [...tests];
+    target.closest('details').querySelector('summary').textContent = tests.size ? 'Tests de début de tour · prévus' : 'Tests de début de tour';
     invalidate(slot, target);
   } else if (target.dataset.groupField) {
     const key = target.dataset.groupField;

@@ -216,3 +216,7 @@ a { color: var(--gold) }
   .movement-action button { padding-inline: .3rem; font-size: .82rem }
   .movement-action .check { font-size: .82rem }
 }
+
+.turn-tests { margin-bottom: 14px }
+.turn-tests .rule { margin-top: .75rem }
+.turn-tests ul { margin-block: .35rem; padding-left: 1.25rem }
