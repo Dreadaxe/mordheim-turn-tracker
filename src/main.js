@@ -1,6 +1,6 @@
 import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
 import { groupTurnTests, turnTests } from './turn-tests.js';
-import { scenarioGroups, scenarioIndex, scenarioSite, scenarioTitles } from './scenarios.js';
+import { scenarioGroups, scenarioIndex, scenarioSource, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
 import { rangedWeapon, shotThresholds } from './weapons.js';
 import './style.css';
@@ -127,13 +127,17 @@ function setupDecision(step) {
     <label>Catalogue de scénarios <select data-scenario-catalog>
       <option value="">Choisir dans le catalogue</option>
       ${Object.entries(scenarioGroups).map(([source, entries]) => `<optgroup label="${escape(source)}">
-        ${entries.map(([title, path, author]) => `<option value="${escape(path)}" ${selected(path, data.scenarioPath)}>${escape(author ? `${title} · ${author}` : title)}</option>`).join('')}
+        ${entries.map(([title, path, author]) => {
+          const french = scenarioTitles.get(path);
+          const label = french === title ? title : `${french} (${title})`;
+          return `<option value="${escape(path)}" ${selected(path, data.scenarioPath)}>${escape(author ? `${label} · ${author}` : label)}</option>`;
+        }).join('')}
       </optgroup>`).join('')}
     </select></label>
     <label>Scénario <input data-setup="scenario" placeholder="Nom du scénario" value="${escape(data.scenario)}"></label>
     <label>Objectif ou condition de victoire <textarea data-setup="briefing" rows="3">${escape(data.briefing)}</textarea></label>
     <a data-scenario-source target="_blank" rel="noopener noreferrer"
-      href="${escape(scenarioTitles.has(data.scenarioPath) ? scenarioSite + data.scenarioPath : scenarioIndex)}">${scenarioTitles.has(data.scenarioPath) ? 'Consulter la fiche du scénario' : 'Consulter l’index des scénarios'}</a>
+      href="${escape(scenarioSource(data.scenarioPath))}">${scenarioTitles.has(data.scenarioPath) ? 'Consulter la fiche du scénario' : 'Consulter l’index des scénarios'}</a>
   </section>`;
   if (step === 2) return `<section class="panel setup-decision">
     <p>Disposez le terrain et déployez les deux bandes selon le scénario choisi.</p>
@@ -822,7 +826,7 @@ app.addEventListener('click', async event => {
     case 'start':
       if (!data.slots.every(slot => slot.roster)) break;
       data.battle = startBattle(data.slots.map(slot => slot.roster), data.first, data.scenario);
-      if (scenarioTitles.has(data.scenarioPath)) data.battle.scenarioSource = scenarioSite + data.scenarioPath;
+      if (scenarioTitles.has(data.scenarioPath)) data.battle.scenarioSource = scenarioSource(data.scenarioPath);
       data.battle.briefing = data.briefing ?? '';
       data.battle.deployment = data.deployment ?? '';
       window.scrollTo(0, 0);
