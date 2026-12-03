@@ -35,6 +35,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const next = () => page.getByRole('button', { name: 'Phase suivante' }).click();
 
     await next();
+    await expect(page.locator('[data-figure="0-0-0"] .rule')).toHaveCount(0);
     await next();
     await expect(page.getByText('paire de pistolets de duel', { exact: false }).first()).toBeVisible();
     await next();
@@ -102,5 +103,25 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
   } finally {
     await context?.close();
     await rm(profile, { recursive: true, force: true });
+  }
+});
+
+test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Exemple Cavalcade' }).click();
+    await page.getByRole('button', { name: 'Exemple Reikland' }).click();
+    const equipment = page.getByLabel('Équipement', { exact: true }).first();
+    await equipment.fill((await equipment.inputValue()) + ', Cauchemar');
+    const validate = page.getByRole('button', { name: 'Valider la bande' });
+    await validate.first().click();
+    await validate.nth(1).click();
+    await page.getByRole('button', { name: 'Commencer la bataille' }).click();
+    await page.getByRole('button', { name: 'Phase suivante' }).click();
+    await expect(page.locator('[data-figure="0-0-0"] .rule')).toContainText('est monté sur son Cauchemar');
+  } finally {
+    await browser.close();
   }
 });

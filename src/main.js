@@ -116,7 +116,10 @@ function figureCard(entry, battle, side) {
   if (rangedWeapons.some(weapon => /pistol/i.test(weapon))) conditions.add('pistol');
   if (/reikland/i.test(battle.teams[side].faction) && /tireur|marksman|marksmen/i.test(group.profile)) conditions.add('reikland');
   if (figure.recoveredAt === Math.floor(battle.step / 4)) conditions.delete('down');
-  if (/cavalcade/i.test(battle.teams[side].faction) && /aristocra/i.test(group.profile)) conditions.add('aristocrat');
+  if (/cavalcade/i.test(battle.teams[side].faction) && /aristocra/i.test(group.profile) &&
+      group.equipment.some(item => /^(?:cauchemar|nightmare)(?:\s*\((?:cauchemar|nightmare)\))?$/i.test(item.trim()))) {
+    conditions.add('mountedAristocrat');
+  }
   if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
     figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
