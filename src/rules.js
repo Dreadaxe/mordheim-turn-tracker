@@ -27,8 +27,14 @@ export const movementSteps = [
   {
     title: 'Charges',
     items: [
-      { label: 'Déclarer', text: 'Annoncez les cibles avant de mesurer. Après les déclarations, vérifiez les charges imposées par la frénésie.', source: sources.psychology + '#frenzy' },
-      { label: 'Résoudre', text: 'Vérifiez la portée et le trajet. Un seul ennemi libre peut intercepter s’il se trouve à 2 pouces ou moins du trajet. Une charge réussie amène au contact par le trajet le plus direct. Si la cible est hors de portée, avancez vers elle de la distance normale de Mouvement.', source: sources.movement + '#charge' }
+      { label: 'Déclarer en premier', text: 'Annoncez les charges et leurs cibles sans mesurer, avant tout autre déplacement. Vérifiez ensuite les charges imposées par la frénésie.', source: sources.movement + '#1-charge' },
+      { label: 'Peut-il charger ?', text: 'Le guerrier doit pouvoir se déplacer librement. Un guerrier déjà engagé, en fuite, à terre, sonné ou qui vient de se relever ne peut pas charger.', source: sources.injury },
+      { label: 'Visibilité', text: 'Pour une charge ordinaire, il faut une ligne dégagée vers la cible. Si elle est hors de vue, non cachée et à 4″ ou moins, réussissez un test d’Initiative pour la détecter. En cas d’échec, le guerrier peut encore se déplacer normalement et tirer.', source: sources.movement + '#charge' },
+      { label: 'Figurines cachées', text: 'Une figurine cachée peut déclarer une charge si elle remplit les conditions et se révèle en chargeant. Vous ne pouvez charger une cible cachée qu’une fois qu’elle est repérée. Un ennemi repère automatiquement une figurine cachée jusqu’à une distance en pouces égale à son Initiative.', source: root + 'faqs#movement--hiding' },
+      { label: 'Peur et interception', text: 'Si le guerrier craint sa cible, testez son Commandement. En cas d’échec, il reste sur place. Un seul ennemi libre peut intercepter à 2″ ou moins du trajet.', source: sources.psychology + '#fear' },
+      { label: 'Résoudre', text: 'Une charge permet jusqu’au double du Mouvement et suit le trajet le plus direct jusqu’au contact. Si la cible est hors de portée, avancez du Mouvement normal vers elle. Le guerrier ne tire pas ce tour.', source: sources.movement + '#charge' },
+      { label: 'Charge plongeante', text: 'Depuis un balcon ou un surplomb, visez un ennemi situé à 2″ ou moins du point de réception. Sautez de 6″ de haut au maximum et faites un test d’Initiative par tranche complète de 2″. Un échec entraîne une chute et arrête le mouvement. Si la charge réussit, le guerrier gagne +1 en Force et +1 pour toucher pendant la phase de corps à corps qui suit.', source: sources.movement + '#diving-charge' },
+      { label: 'Frapper en premier', text: 'Le chargeur bénéficie de « frappe en premier » au premier round de la mêlée, même s’il est intercepté. Si plusieurs combattants ont cette priorité, départagez-les à l’Initiative, puis au dé en cas d’égalité.', source: sources.combat + '#who-strikes-first' }
     ]
   },
   {

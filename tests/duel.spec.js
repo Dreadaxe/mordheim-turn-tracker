@@ -71,6 +71,11 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     expect(last.height).toBe(first.height);
     const rulesBox = await page.locator('.phase-notes').boundingBox();
     expect(rulesBox.y).toBeLessThan(first.y);
+    await page.getByText('Résumé des règles').click();
+    const chargeRules = page.locator('.movement-steps');
+    await expect(chargeRules).toContainText('Figurines cachées');
+    await expect(chargeRules).toContainText('+1 en Force et +1 pour toucher');
+    await expect(chargeRules).toContainText('Frapper en premier');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge 8″');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
