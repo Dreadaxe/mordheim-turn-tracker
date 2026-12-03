@@ -389,7 +389,7 @@ function figureCard(entry, battle, side, contextual = false) {
       ${contextual ? statBlock(group, faction, phaseStats[currentPhase], currentPhase === 3) : ''}
       ${figure.state !== 'ready' ? `<span class="chip">${states[figure.state]}</span>` : ''}
     </div>
-    ${!contextual || currentPhase === 3 ? stateControls(figure) : ''}
+    ${stateControls(figure)}
     ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
