@@ -32,18 +32,18 @@ export const movementSteps = [
     { label: 'Frapper en premier', text: 'Le chargeur bénéficie de « frappe en premier » au premier round de la mêlée, même s’il est intercepté. Si plusieurs combattants ont cette priorité, départagez-les à l’Initiative, puis au dé en cas d’égalité.', source: sources.combat + '#who-strikes-first' }
   ],
   [
-    { label: 'Fuite', text: 'Appliquez le résultat du ralliement. Si le guerrier continue de fuir, déplacez-le de 2D6 ps vers le bord le plus proche, en évitant les ennemis. S’il atteint le bord, retirez-le du combat.', source: sources.psychology + '#all-alone' },
-    { label: 'Stupidité', text: 'Après un échec au test de début de tour, lancez 1D6 si le guerrier est libre de tout corps à corps. Sur 1–3, il avance droit devant à demi-vitesse et s’arrête devant un obstacle ou à 1 ps d’un ennemi rencontré. Sur 4–6, il reste sur place.', source: sources.psychology + '#stupidity' },
+    { label: 'Fuite', text: 'Appliquez le résultat du ralliement. Si le guerrier continue de fuir, déplacez-le de 2D6ps vers le bord le plus proche, en évitant les ennemis. S’il atteint le bord, retirez-le du combat.', source: sources.psychology + '#all-alone' },
+    { label: 'Stupidité', text: 'Après un échec au test de début de tour, lancez 1D6 si le guerrier est libre de tout corps à corps. Sur 1–3, il avance droit devant à demi-vitesse et s’arrête devant un obstacle ou à 1ps d’un ennemi rencontré. Sur 4–6, il reste sur place.', source: sources.psychology + '#stupidity' },
     { label: 'Effets spéciaux', text: 'Appliquez les déplacements imposés par la bande, la monture, un sort ou le scénario au moment indiqué par leur règle. Par exemple, certains résultats d’animosité se résolvent dès le début du tour.', source: sources.psychology + '#animosity' }
   ],
   [
     { label: 'Rester sur place ou marcher', text: 'Chaque guerrier encore libre de se déplacer peut rester sur place ou avancer jusqu’à sa valeur de Mouvement.', source: sources.movement + '#moving' },
-    { label: 'Courir', text: 'Après avoir déclaré les charges, mais avant de déplacer les chargeurs, mesurez depuis les positions du début du tour. Le guerrier peut courir jusqu’au double de son Mouvement si aucun ennemi ne se trouve à 8 ps ou moins. Ignorez les ennemis en fuite, sonnés, à terre ou cachés. Déclarez ci-dessous la course en cochant « Couru » sur la ligne du guerrier. Il ne pourra pas tirer ce tour.', source: sources.movement + '#running' },
-    { label: 'Ramper à terre', text: 'Un guerrier encore à terre peut ramper de 2 ps. Au contact, il ne peut s’éloigner que si son adversaire combat aussi un autre guerrier.', source: sources.injury },
+    { label: 'Courir', text: 'Après avoir déclaré les charges, mais avant de déplacer les chargeurs, mesurez depuis les positions du début du tour. Le guerrier peut courir jusqu’au double de son Mouvement si aucun ennemi ne se trouve à 8ps ou moins. Ignorez les ennemis en fuite, sonnés, à terre ou cachés. Déclarez ci-dessous la course en cochant « Couru » sur la ligne du guerrier. Il ne pourra pas tirer ce tour.', source: sources.movement + '#running' },
+    { label: 'Ramper à terre', text: 'Un guerrier encore à terre peut ramper de 2ps. Au contact, il ne peut s’éloigner que si son adversaire combat aussi un autre guerrier.', source: sources.injury },
     { label: 'Se déplacer après s’être relevé', text: 'Ce tour, le guerrier se déplace à demi-vitesse, sans courir ni charger. S’il est engagé, il reste au contact.', source: sources.injury },
-    { label: 'Franchir le terrain', text: 'Les escaliers et échelles se franchissent normalement. Le terrain difficile réduit la vitesse de moitié, le très difficile au quart. Un obstacle de moins de 1 ps de haut peut être franchi sans ralentir.', source: sources.movement + '#terrain' },
+    { label: 'Franchir le terrain', text: 'Les escaliers et échelles se franchissent normalement. Le terrain difficile réduit la vitesse de moitié, le très difficile au quart. Un obstacle de moins de 1ps de haut peut être franchi sans ralentir.', source: sources.movement + '#terrain' },
     { label: 'Escalader', text: 'Commencez au contact de la paroi. Une figurine autre qu’un animal peut grimper ou descendre jusqu’à son Mouvement normal après un test d’Initiative réussi. Un échec bloque le mouvement en montée et provoque une chute en descente.', source: sources.movement + '#climbing' },
-    { label: 'Sauter', text: 'Pour descendre, sautez au maximum de 6 ps et faites un test d’Initiative par tranche complète de 2 ps. Pour franchir un vide, annoncez le saut avant de mesurer, vérifiez le Mouvement restant et réussissez un test d’Initiative. Le vide ne peut pas dépasser 3 ps.', source: sources.movement + '#jumping-down' },
+    { label: 'Sauter', text: 'Pour descendre, sautez au maximum de 6ps et faites un test d’Initiative par tranche complète de 2ps. Pour franchir un vide, annoncez le saut avant de mesurer, vérifiez le Mouvement restant et réussissez un test d’Initiative. Le vide ne peut pas dépasser 3ps.', source: sources.movement + '#jumping-down' },
     { label: 'Se cacher', text: 'Déclarez la figurine cachée et posez un marqueur si elle termine le mouvement dans une position où elle peut se dissimuler. Une figurine qui a couru, fui, chargé ou est sonnée ne peut pas se cacher ce tour.', source: sources.movement + '#hiding' }
   ]
 ];
@@ -53,13 +53,13 @@ export const shootingPriority = [
   { label: 'Cible plus facile à toucher', text: 'Vous pouvez choisir un ennemi plus éloigné s’il est plus facile à toucher. Par exemple, un ennemi à découvert peut être plus facile à atteindre qu’un ennemi plus proche derrière un couvert.', source: sources.shooting + '#closest-target' },
   { label: 'Fuite et blessures', text: 'Vous pouvez tirer sur les ennemis en fuite, à terre ou sonnés, ou les ignorer pour viser un autre ennemi.', source: sources.shooting + '#closest-target' },
   { label: 'Grande cible', text: 'Vous pouvez toujours choisir une Grande cible visible et autorisée, même si elle est plus éloignée ou à couvert.', source: sources.shooting + '#closest-target' },
-  { label: 'Tir en hauteur', text: 'À plus de 2 ps au-dessus de la table, vous pouvez choisir la cible visible autorisée de votre choix. Si des ennemis pouvant être pris pour cible sont visibles dans le même bâtiment, vous devez viser l’un d’eux.', source: sources.shooting + '#shooting-from-an-elevated-position' }
+  { label: 'Tir en hauteur', text: 'À plus de 2ps au-dessus de la table, vous pouvez choisir la cible visible autorisée de votre choix. Si des ennemis pouvant être pris pour cible sont visibles dans le même bâtiment, vous devez viser l’un d’eux.', source: sources.shooting + '#shooting-from-an-elevated-position' }
 ];
 
 export const allAlone = [
-  'À la fin de sa propre phase de corps à corps, un guerrier doit tester s’il combat seul au moins deux adversaires et n’a aucun allié dans un rayon de 6 ps. Les alliés à terre, sonnés ou en fuite ne comptent pas.',
+  'À la fin de sa propre phase de corps à corps, un guerrier doit tester s’il combat seul au moins deux adversaires et n’a aucun allié dans un rayon de 6ps. Les alliés à terre, sonnés ou en fuite ne comptent pas.',
   'Lancez 2D6. Si le résultat est inférieur ou égal à son Commandement, le guerrier reste au combat.',
-  'En cas d’échec, chaque adversaire peut lui infliger une touche automatique. S’il survit, il fuit de 2D6 ps droit à l’opposé de ses adversaires. Il pourra tenter de se rallier au début de son prochain tour.'
+  'En cas d’échec, chaque adversaire peut lui infliger une touche automatique. S’il survit, il fuit de 2D6ps droit à l’opposé de ses adversaires. Il pourra tenter de se rallier au début de son prochain tour.'
 ];
 
 export const recoverySteps = [

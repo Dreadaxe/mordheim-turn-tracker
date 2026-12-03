@@ -202,8 +202,8 @@ function weaponProfiles(weapons, stats) {
       ${weapon.source ? `<p>Portée <strong>${escape(range)}</strong> · Force <strong>${escape(
         weapon.strength === 'Porteur' && stats.F != null ? stats.F : weapon.strength)}</strong></p>
       ${hit ? `<dl class="shot-thresholds">
-        <div><dt>Courte · jusqu’à ${hit.split} ps</dt><dd>${Math.max(1, hit.short)}+</dd></div>
-        <div><dt>Longue · plus de ${hit.split} ps, jusqu’à ${weapon.range} ps</dt><dd>${Math.max(1, hit.long)}+</dd></div>
+        <div><dt>Courte · jusqu’à ${hit.split}ps</dt><dd>${Math.max(1, hit.short)}+</dd></div>
+        <div><dt>Longue · plus de ${hit.split}ps, jusqu’à ${weapon.range}ps</dt><dd>${Math.max(1, hit.long)}+</dd></div>
       </dl>` : Number.isInteger(weapon.range) ? '<p>Jet pour toucher indisponible sans CT de tir.</p>' : ''}
       <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>` : '<p>Profil d’arme non référencé.</p>'}
     </section>`;
