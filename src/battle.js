@@ -39,6 +39,8 @@ export const rout = team => {
 export function report(battle) {
   return {
     format: 'mordheim-tracker/battle', version: 1, scenario: battle.scenario,
+    ...(battle.briefing ? { briefing: battle.briefing } : {}),
+    ...(battle.deployment ? { deployment: battle.deployment } : {}),
     round: round(battle), finished: battle.finished, teams: battle.teams, events: battle.events
   };
 }
@@ -47,6 +49,8 @@ export function reportText(battle) {
   const all = battle.teams.flatMap(team => figures(team).map(({ figure }) => figure));
   const name = id => all.find(figure => figure.id === id)?.name ?? 'attribution inconnue';
   const lines = [battle.scenario || 'Bataille de Mordheim', `Tour ${round(battle)}`, ''];
+  if (battle.briefing) lines.push(`Objectif du scénario · ${battle.briefing}`, '');
+  if (battle.deployment) lines.push(`Déploiement · ${battle.deployment}`, '');
   const xp = value => value !== '' ? ` · XP confirmée : ${value}` : '';
   for (const team of battle.teams) {
     lines.push(`${team.name} — ${results[team.result]}${xp(team.teamXp)}`, `Participants : ${figures(team).length}`,

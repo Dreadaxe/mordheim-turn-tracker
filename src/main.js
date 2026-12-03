@@ -9,7 +9,7 @@ import { reminders, sources, movementSteps, shootingPriority } from './rules.js'
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
-const fresh = () => ({ slots: [{ raw: '' }, { raw: '' }], first: 0, scenario: '', battle: null, history: [] });
+const fresh = () => ({ slots: [{ raw: '' }, { raw: '' }], first: 0, scenario: '', setupStep: 0, battle: null, history: [] });
 let data = fresh();
 let message = '';
 try {
@@ -88,23 +88,64 @@ function editor(slot, side) {
   </section>`;
 }
 
+const setupStages = ['Bandes', 'Scénario', 'Déploiement', 'Premier tour'];
+const turnStages = [
+  ['Vérifier la déroute', 'Rallier et relever'],
+  ['Déclarer les charges', 'Mouvements obligatoires', 'Déplacements restants'],
+  ['Résoudre les tirs'],
+  ['Résoudre les mêlées', 'Vérifier la fin du tour']
+];
+const turnStage = battle => Math.min(battle.substep ?? 0, turnStages[phase(battle)].length - 1);
+
+function progress(labels, current, name) {
+  return `<ol class="stage" aria-label="${name}">${labels.map((label, index) =>
+    `<li data-tone="${index}" ${index === current ? 'aria-current="step"' : ''}
+      ${index < current ? 'class="passed"' : ''}>${escape(label)}</li>`).join('')}</ol>`;
+}
+
+function navigation(previous, next) {
+  return `<nav class="step-dock" aria-label="Navigation">
+    <div class="step-dock-inner">${previous}${next}</div>
+  </nav>`;
+}
+
+function setupDecision(step) {
+  const names = data.slots.map(slot => escape(slot.roster?.name ?? slot.draft?.name ?? 'Bande'));
+  if (step === 1) return `<section class="panel setup-decision">
+    <label>Scénario <input data-setup="scenario" placeholder="Nom du scénario" value="${escape(data.scenario)}"></label>
+    <label>Objectif ou condition de victoire <textarea data-setup="briefing" rows="3">${escape(data.briefing)}</textarea></label>
+    <a target="_blank" rel="noopener noreferrer" href="https://mordheimer.net/docs/campaigns/scenarios">Consulter les scénarios</a>
+  </section>`;
+  if (step === 2) return `<section class="panel setup-decision">
+    <p>Disposez le terrain et déployez les deux bandes selon le scénario choisi.</p>
+    <label>Zones, ordre ou particularités du déploiement <textarea data-setup="deployment" rows="3">${escape(data.deployment)}</textarea></label>
+  </section>`;
+  return `<section class="panel setup-decision">
+    <fieldset class="first-choice"><legend>Bande qui joue en premier</legend>
+    ${names.map((name, side) => `<label><input type="radio" name="first-team" data-setup="first" value="${side}"
+      ${data.first === side ? 'checked' : ''}><strong>${name}</strong></label>`).join('')}</fieldset>
+  </section>`;
+}
+
 function setup() {
-  const labels = Object.fromEntries(data.slots.map((slot, i) => [i, slot.roster?.name ?? `Bande ${i + 1}`]));
-  return `<div class="intro"><p class="eyebrow">Préparation</p><h1>Préparer le duel</h1>
-    <p>Importez les deux bandes, vérifiez les figurines et choisissez qui joue en premier.</p></div>
-    <div class="setup-grid">${data.slots.map((slot, side) => `<article class="panel slot" data-side="${side}">
+  const step = data.setupStep ?? 0;
+  const ready = data.slots.every(slot => slot.roster);
+  return `<div class="setup-shell">
+    ${progress(setupStages, step, 'Préparation')}
+    <div class="intro"><p class="eyebrow">Préparation</p><h1>${['Préparer les bandes', 'Choisir le scénario', 'Déployer les bandes', 'Qui joue en premier ?'][step]}</h1>
+    ${step === 0 ? '<p>Importez et validez les deux bandes.</p>' : ''}</div>
+    ${step === 0 ? `<div class="setup-grid">${data.slots.map((slot, side) => `<article class="panel slot" data-side="${side}">
       <div class="row-title"><h2>Bande ${side + 1}</h2><span class="chip ${slot.roster ? 'validated' : ''}">${slot.roster ? 'Validée' : 'À préparer'}</span></div>
       <label>Liste source <textarea rows="7" data-raw placeholder="Collez une liste FR / EN ou un JSON compatible…">${escape(slot.raw)}</textarea></label>
       <div class="actions"><label class="file-button">Ouvrir un fichier<input aria-label="Ouvrir un fichier bande ${side + 1}" type="file" accept=".txt,.json,.ros,.rosz,.xml"></label>
         ${button('Analyser la liste', 'parse', 'class="primary"')}${button(side === 0 ? 'Exemple Cavalcade' : 'Exemple Reikland', 'demo', 'class="quiet"')}</div>
       ${editor(slot, side)}
     </article>`).join('')}</div>
-    <section class="panel kickoff">
-      <label>Scénario <input data-setup="scenario" placeholder="Nom du scénario" value="${escape(data.scenario)}"></label>
-      <label>Premier joueur <select data-setup="first">${options(labels, String(data.first))}</select></label>
-      ${button('Commencer la bataille', 'start', `class="primary" ${data.slots.every(slot => slot.roster) ? '' : 'disabled'}`)}
-    </section>
-    <details class="coverage"><summary>Formats et règles couverts</summary><p>Texte FR / EN, JSON natif v1 et export de bande BitDeathLabs v2. Rappels des quatre phases, déroute et récupération, quelques armes à poudre et rappels des deux bandes d’exemple. Les jets, distances, effets spéciaux et gains d’expérience sont résolus à la table.</p></details>`;
+    <details class="coverage"><summary>Formats et règles couverts</summary><p>Texte FR / EN, JSON natif v1 et export de bande BitDeathLabs v2.</p></details>` : setupDecision(step)}
+    ${navigation(button('Précédent', 'setup-back', step === 0 ? 'disabled' : ''),
+      step === 3 ? button('Commencer la bataille', 'start', 'class="primary"') :
+        button('Continuer', 'setup-next', `class="primary" ${ready ? '' : 'disabled'}`))}
+  </div>`;
 }
 
 function note(text, url) {
@@ -133,29 +174,42 @@ function weaponProfiles(weapons, strength) {
 
 const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['CC', 'F', 'E', 'PV', 'I', 'A']];
 
-function phaseFigures(team, step, current) {
+function phaseFigures(team, step, substep, turn) {
   return figures(team).map(entry => ({
     ...entry, weapons: entry.group.equipment.map(rangedWeapon).filter(Boolean)
   })).filter(({ figure, weapons }) => {
     if (step === 3) return figure.engaged && figure.state !== 'out';
-    if (!current) return false;
     if (step === 0) return ['down', 'stunned', 'fleeing'].includes(figure.state);
-    if (step === 1) return !figure.engaged && ['ready', 'down', 'fleeing'].includes(figure.state);
-    return figure.state === 'ready' && !figure.engaged && weapons.length > 0;
+    if (step === 1) {
+      if (substep === 1) return figure.state === 'fleeing';
+      if (substep === 0) return !figure.engaged && figure.state === 'ready' && figure.stoodAt !== turn;
+      return !figure.engaged && ['ready', 'down'].includes(figure.state);
+    }
+    return figure.state === 'ready' && !figure.engaged && figure.ranAt !== turn && weapons.length > 0;
   });
 }
 
 function phaseCards(battle, active, step) {
   const sides = step === 3 ? [active, 1 - active] : [active];
-  const empty = ['Aucun guerrier à rallier ou à relever.', 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
+  const empty = ['Aucun guerrier à rallier ou à relever.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
   return `<div class="battle-grid phase-cards">${sides.map(side => {
     const team = battle.teams[side];
-    const entries = phaseFigures(team, step, side === active);
+    const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Récupération des guerriers', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
       ${step === 3 ? `<p class="muted">${entries.length} en mêlée</p>` : ''}
       ${entries.length ? entries.map(entry => figureCard(entry, battle, side, true)).join('') : `<p>${empty[step]}</p>`}
     </article>`;
   }).join('')}</div>`;
+}
+
+function movementAllowance(figure, battle, move, mounted) {
+  const substep = turnStage(battle);
+  if (substep === 1) return '<p class="allowance">Fuite · 2D6″ vers le bord le plus proche</p>';
+  if (figure.state === 'down') return '<p class="allowance">Ramper · jusqu’à 2″ si autorisé</p>';
+  if (figure.stoodAt === Math.floor(battle.step / 4)) return `<p class="allowance">Demi-mouvement${move == null ? '' : ` · ${move / 2}″`}</p>`;
+  if (mounted) return `<p class="allowance">${substep === 0 ? 'Charge montée · jusqu’à 16″' : 'Cauchemar · 8″ de mouvement, course interdite'}</p>`;
+  if (move == null) return '';
+  return `<p class="allowance">${substep === 0 ? `Charge · jusqu’à ${move * 2}″` : `Marche ${move}″ · Course ${move * 2}″ si autorisée`}</p>`;
 }
 
 function figureCard(entry, battle, side, contextual = false) {
@@ -178,6 +232,10 @@ function figureCard(entry, battle, side, contextual = false) {
   return `<div class="figure ${figure.state === 'out' ? 'out' : ''}" data-figure="${figure.id}" data-side="${side}">
     <div class="row-title"><strong>${escape(figure.name)}</strong>${figure.engaged ? '<span class="chip">Engagé</span>' : ''}</div>
     ${contextual ? `<p class="gear">${escape(group.profile)}</p>${statBlock(group, faction, phaseStats[currentPhase])}` : ''}
+    ${contextual && currentPhase === 1 ? movementAllowance(figure, battle, groupStats(group, faction).M, conditions.has('mountedAristocrat')) : ''}
+    ${contextual && currentPhase === 1 && turnStage(battle) === 2 && figure.state === 'ready' && !conditions.has('mountedAristocrat') &&
+      figure.stoodAt !== Math.floor(battle.step / 4) ? `<label class="check"><input type="checkbox" data-ran
+        ${figure.ranAt === Math.floor(battle.step / 4) ? 'checked' : ''}> A couru ce tour</label>` : ''}
     <div class="figure-controls"><label>État <select data-state>${options(states, figure.state)}</select></label>
     <label class="check"><input data-engaged type="checkbox" ${figure.engaged ? 'checked' : ''} ${figure.state === 'out' ? 'disabled' : ''}> Engagé</label></div>
     ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
@@ -192,38 +250,55 @@ function figureCard(entry, battle, side, contextual = false) {
   </div>`;
 }
 
+function turnSummary(battle) {
+  return `<section class="panel"><div class="battle-grid">${battle.teams.map(team => {
+    const losses = rout(team);
+    const out = figures(team).filter(({ figure }) => figure.state === 'out').length;
+    return `<div><h3>${escape(team.name)}</h3><p>${out} hors de combat · ${losses.losses} perte(s) comptée(s) pour la déroute</p></div>`;
+  }).join('')}</div>
+  ${battle.scenario ? `<h3>${escape(battle.scenario)}</h3>` : ''}
+  ${battle.briefing ? `<p class="briefing">${escape(battle.briefing)}</p>` : ''}
+  ${battle.deployment ? `<details><summary>Notes de déploiement</summary><p class="briefing">${escape(battle.deployment)}</p></details>` : ''}
+  </section>`;
+}
+
 function play(battle) {
   const active = activeIndex(battle);
   const step = phase(battle);
   const team = battle.teams[active];
   const check = rout(team);
   const routEvent = battle.events.find(event => event.type === 'rout' && event.step === battle.step);
-  return `<section class="turnbar">
-    <div><p class="eyebrow">Tour ${round(battle)} · Bande active</p><h1>${escape(team.name)}</h1></div>
-    <div class="stage">${phases.map((label, index) => `<span ${step === index ? 'aria-current="step"' : ''}>${label}</span>`).join('')}</div>
-    <div class="actions">${button('Phase précédente', 'back', battle.step ? '' : 'disabled')}
-    ${button('Annuler la saisie', 'undo', data.history.length ? '' : 'disabled')}
-    ${button(step === 3 ? 'Passer à l’autre bande' : 'Phase suivante', 'next', 'class="primary"')}</div>
+  const substep = turnStage(battle);
+  const last = substep === turnStages[step].length - 1;
+  const showRout = step === 0 && substep === 0;
+  const summary = step === 3 && substep === 1;
+  return `<div class="battle-shell tone-${step}"><section class="turnbar">
+    <div class="turn-head"><div><p class="eyebrow">Tour ${round(battle)} · Bande active</p><h1>${escape(team.name)}</h1></div>
+    <div class="actions">${button('Annuler la saisie', 'undo', data.history.length ? '' : 'disabled')}
+    ${button('Terminer la bataille', 'finish', 'class="quiet"')}</div></div>
+    ${progress(phases, step, 'Phases du tour')}
   </section>
   <div class="battle-content">
-  ${step !== 0 ? phaseCards(battle, active, step) : ''}
-  <article class="panel phase-notes"><h2>${phases[step]}</h2>
-    ${reminders.filter(rule => rule.phase === step && rule.condition === 'always').map(rule => note(rule.text, rule.source)).join('')}
-    ${step === 1 ? `<ol class="movement-steps">${movementSteps.map(({ title, items }) => `<li>
-      <h3>${escape(title)}</h3>
-      <ul class="rule-items">${ruleItems(items)}</ul>
-    </li>`).join('')}</ol>` : ''}
+  <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
+  ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
+  <${showRout ? 'section' : 'details'} class="panel phase-notes" data-position="${battle.step}-${substep}" ${step === 2 && phaseFigures(team, step, substep, Math.floor(battle.step / 4)).length === 0 ? 'open' : ''}>
+    ${showRout ? '' : '<summary>Règles de cette étape</summary>'}
+    ${reminders.filter(rule => rule.phase === step && rule.condition === 'always' && !summary).map(rule => note(rule.text, rule.source)).join('')}
+    ${step === 1 ? `<section class="movement-steps">
+      <h3>${escape(movementSteps[substep].title)}</h3>
+      <ul class="rule-items">${ruleItems(movementSteps[substep].items)}</ul>
+    </section>` : ''}
     ${step === 2 ? `<section class="shooting-priority">
       <h3>Priorité des cibles</h3>
       <ul class="rule-items">${ruleItems(shootingPriority)}</ul>
     </section>` : ''}
-    ${step === 0 ? `<div class="rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
+    ${showRout ? `<div class="rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
       <p>${check.losses} perte(s) comptée(s) / ${check.initial} participants comptés au départ. Seuil de 25 % à partir de ${check.threshold} perte(s). ${check.excluded ? `${check.excluded} perte(s) exclue(s) par les listes. ` : ''}${check.excludedParticipants ? `${check.excludedParticipants} participant(s) hors calcul. ` : ''}Même les bandes immunisées à la psychologie testent.</p>
       ${check.losses >= check.threshold || routEvent ? `<p>Lancez 2D6 sous le Commandement du chef. S’il est sonné ou hors de combat, utilisez le meilleur Commandement restant parmi les figurines restantes, hors figurines sonnées ou hors de combat. Le Commandement des francs-tireurs ne sert pas au test. ${ref(sources.hired)}</p>
       <label>Résultat de déroute <select data-rout>${options({ '': 'À confirmer', réussie: 'Réussie', échouée: 'Échouée', volontaire: 'Volontaire' }, routEvent?.outcome ?? '')}</select></label>` : ''}
       ${ref(sources.psychology)}</div>` : ''}
-  </article>
-  ${step === 0 ? phaseCards(battle, active, step) : ''}
+    ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
+  </${showRout ? 'section' : 'details'}>
   <details class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
     <div class="battle-grid">${[active, 1 - active].map(side => {
@@ -234,13 +309,17 @@ function play(battle) {
       </section>`;
     }).join('')}</div>
   </details>
-  <div class="actions end">${button('Terminer la bataille', 'finish')}</div></div>`;
+  </div>
+  ${navigation(button('Précédent', 'back', battle.step || substep ? '' : 'disabled'),
+    button(last ? (step === 3 ? 'Passer à l’autre bande' : 'Phase suivante') : 'Étape suivante', 'next', 'class="primary"'))}
+  </div>`;
 }
 
 function post(battle) {
   const xp = value => `type="number" min="0" step="1" value="${escape(value)}" placeholder="—"`;
   return `<div class="intro"><p class="eyebrow">Après-bataille · Tour ${round(battle)}</p><h1>Bilan de bataille</h1>
     <p>Vérifiez les faits et saisissez les gains d’expérience confirmés à la table.</p></div>
+    ${battle.briefing || battle.deployment ? turnSummary(battle) : ''}
     <div class="battle-grid">${battle.teams.map((team, side) => `<article class="panel" data-side="${side}">
       <h2>${escape(team.name)}</h2><p>${figures(team).length} participants · ${figures(team).filter(({ figure }) => figure.state === 'out').length} hors de combat</p>
       <div class="fields"><label>Résultat <select data-team="result">${options(results, team.result)}</select></label>
@@ -264,10 +343,13 @@ function post(battle) {
 function render() {
   const y = window.scrollY;
   const openRosterStep = app.querySelector('.battle-roster[open]')?.dataset.step;
+  const openRulesStep = app.querySelector('details.phase-notes[open]')?.dataset.position;
   app.innerHTML = '<div id="notice" role="status">' + escape(message) + '</div>' +
     (data.battle ? (data.battle.finished ? post(data.battle) : play(data.battle)) : setup());
   const roster = app.querySelector('.battle-roster');
   if (roster && roster.dataset.step === openRosterStep) roster.open = true;
+  const rules = app.querySelector('details.phase-notes');
+  if (rules && rules.dataset.position === openRulesStep) rules.open = true;
   window.scrollTo(0, y);
 }
 
@@ -324,7 +406,7 @@ app.addEventListener('input', ({ target }) => {
       const badge = panel.querySelector('.chip');
       badge.textContent = 'À préparer';
       badge.classList.remove('validated');
-      document.querySelector('[data-action=start]').disabled = true;
+      document.querySelector('[data-action=setup-next]').disabled = true;
     }
     slot.raw = target.value;
   } else if (target.dataset.rosterField) {
@@ -359,7 +441,7 @@ function invalidate(slot, target) {
   const badge = target.closest('.slot').querySelector('.chip');
   badge.textContent = 'À préparer';
   badge.classList.remove('validated');
-  document.querySelector('[data-action=start]').disabled = true;
+  document.querySelector('[data-action=setup-next]').disabled = true;
 }
 
 app.addEventListener('change', async ({ target }) => {
@@ -376,10 +458,11 @@ app.addEventListener('change', async ({ target }) => {
     } catch (error) {
       message = error.message;
     }
-  } else if (figure && target.matches('[data-state], [data-engaged], [data-attribution]')) {
+  } else if (figure && target.matches('[data-state], [data-engaged], [data-attribution], [data-ran]')) {
     commit(current => {
       if (target.matches('[data-state]')) updateFigure(current, figure, target.value);
       if (target.matches('[data-engaged]')) figure.engaged = target.checked;
+      if (target.matches('[data-ran]')) figure.ranAt = target.checked ? Math.floor(current.step / 4) : null;
       if (target.matches('[data-attribution]')) {
         const event = [...current.events].reverse().find(e => e.type === 'out' && e.target === figure.id && !e.cancelled);
         event.by = target.value || null;
@@ -437,8 +520,19 @@ app.addEventListener('click', async event => {
       if (!message && action === 'validate') slot.roster = structuredClone(slot.draft);
       if (!message && action === 'export-roster') download('bande.mordheim.json', json(slot.draft));
       break;
+    case 'setup-next':
+      if (data.slots.every(slot => slot.roster)) data.setupStep = Math.min(3, (data.setupStep ?? 0) + 1);
+      window.scrollTo(0, 0);
+      break;
+    case 'setup-back':
+      data.setupStep = Math.max(0, (data.setupStep ?? 0) - 1);
+      window.scrollTo(0, 0);
+      break;
     case 'start':
+      if (!data.slots.every(slot => slot.roster)) break;
       data.battle = startBattle(data.slots.map(slot => slot.roster), data.first, data.scenario);
+      data.battle.briefing = data.briefing ?? '';
+      data.battle.deployment = data.deployment ?? '';
       window.scrollTo(0, 0);
       break;
     case 'next':
@@ -449,16 +543,30 @@ app.addEventListener('click', async event => {
           break;
         }
       }
+      if (turnStage(battle) < turnStages[phase(battle)].length - 1) {
+        battle.substep = turnStage(battle) + 1;
+        window.scrollTo(0, 0);
+        break;
+      }
+      battle.substep = 0;
       battle.step++;
       battle.furthestStep = Math.max(battle.step, battle.furthestStep);
       window.scrollTo(0, 0);
       break;
-    case 'back': battle.step = Math.max(0, battle.step - 1); window.scrollTo(0, 0); break;
+    case 'back':
+      if (turnStage(battle)) battle.substep = turnStage(battle) - 1;
+      else if (battle.step > 0) {
+        battle.step--;
+        battle.substep = turnStages[phase(battle)].length - 1;
+      }
+      window.scrollTo(0, 0);
+      break;
     case 'undo': {
       const previous = data.history.pop();
       if (previous) {
         if (previous.finished === battle.finished) {
           previous.step = battle.step;
+          previous.substep = battle.substep;
           previous.furthestStep = battle.furthestStep;
         }
         data.battle = previous;

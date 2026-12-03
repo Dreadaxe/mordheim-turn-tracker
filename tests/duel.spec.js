@@ -7,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 const url = 'http://127.0.0.1:4173/mordheim-tracker/';
 const example = name => fileURLToPath(new URL('../public/exemples/' + name, import.meta.url));
 
+const click = (page, name) => page.getByRole('button', { name, exact: true }).click();
+
+async function nextPhase(page, label = 'Phase suivante') {
+  const substep = page.getByRole('button', { name: 'Étape suivante', exact: true });
+  for (let i = 0; i < 2 && await substep.isVisible(); i++) await substep.click();
+  await click(page, label);
+}
+
 test('duel complet puis reprise hors ligne avec le même profil navigateur', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'mordheim-duel-'));
   const launch = () => chromium.launchPersistentContext(profile, {
@@ -30,18 +38,32 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
-    await page.getByLabel('Scénario').fill('Escarmouche');
-    await page.getByRole('button', { name: 'Commencer la bataille' }).click();
-    const next = () => page.getByRole('button', { name: 'Phase suivante' }).click();
+    await click(page, 'Continuer');
+    await page.getByLabel('Scénario', { exact: true }).fill('Escarmouche');
+    await page.getByLabel('Objectif ou condition de victoire').fill('Déroute adverse');
+    await click(page, 'Continuer');
+    await page.getByLabel('Zones, ordre ou particularités du déploiement').fill('Bords opposés');
+    await click(page, 'Continuer');
+    await expect(page.getByRole('radio', { name: 'La Cavalcade Maudite' })).toBeChecked();
+    await click(page, 'Commencer la bataille');
+    const next = () => nextPhase(page);
 
     await next();
-    await expect(page.locator('.movement-steps h3')).toHaveText([
-      'Charges', 'Mouvements obligatoires', 'Déplacements restants'
-    ]);
-    await expect(page.locator('.movement-steps')).toContainText('Stupidité');
-    await expect(page.locator('.movement-steps')).toContainText('Se cacher');
+    await expect(page.getByRole('heading', { name: 'Déclarer les charges' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge · jusqu’à 8″');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
+    await click(page, 'Étape suivante');
+    await expect(page.getByRole('heading', { name: 'Mouvements obligatoires' })).toBeVisible();
+    await page.getByText('Règles de cette étape').click();
+    await expect(page.locator('.movement-steps')).toContainText('Stupidité');
+    await click(page, 'Étape suivante');
+    await expect(page.getByRole('heading', { name: 'Déplacements restants', exact: true }).first()).toBeVisible();
+    await page.getByText('Règles de cette étape').click();
+    await expect(page.locator('.movement-steps')).toContainText('Se cacher');
+    await page.locator('.phase-cards [data-figure="0-1-0"]').getByLabel('A couru ce tour').check();
     await next();
+    await page.getByText('Règles de cette étape').click();
     const priority = page.locator('.shooting-priority');
     await expect(priority.getByRole('heading', { name: 'Priorité des cibles' })).toBeVisible();
     await expect(priority.locator('li strong')).toHaveText([
@@ -53,13 +75,14 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(aristocrat.locator('.weapon-profile')).toContainText('paire de pistolets de duel');
     await expect(aristocrat.locator('.weapon-profile')).toContainText('Portée 10″ · Force 4');
     await expect(shootingCards.locator('[data-side="1"]')).toHaveCount(0);
+    await expect(shootingCards.locator('[data-figure="0-1-0"]')).toHaveCount(0);
     await next();
-    await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
+    await nextPhase(page, 'Passer à l’autre bande');
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await next();
     await next();
     await next();
-    await page.getByRole('button', { name: 'Phase précédente' }).click();
+    await click(page, 'Précédent');
     await expect(page.locator('[aria-current=step]')).toHaveText('Tir');
     await next();
 
@@ -90,12 +113,13 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
     await expect(page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 en mêlée')).toBeVisible();
     await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
+    await page.getByText('Règles de cette étape').click();
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
+    await nextPhase(page, 'Passer à l’autre bande');
     await expect(page.getByText('Test de déroute requis')).toBeVisible();
     await expect(page.getByText('1 perte(s) comptée(s) / 4 participants comptés', { exact: false })).toBeVisible();
-    await next();
+    await click(page, 'Étape suivante');
     await expect(page.locator('#notice')).toContainText('Confirmez le résultat');
     await page.getByLabel('Résultat de déroute').selectOption('échouée');
     await page.getByLabel('Objectifs de scénario').nth(1).fill('Tenir la place du marché');
@@ -109,6 +133,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
       expect(content).toContain('Tenir la place du marché');
       if (format === 'JSON') {
         const bilan = JSON.parse(content);
+        expect(bilan.briefing).toBe('Déroute adverse');
+        expect(bilan.deployment).toBe('Bords opposés');
         expect(bilan.teams.map(team => team.result)).toEqual(['loss', 'win']);
         expect(bilan.teams[1].groups[1].xp).toBe('1');
         expect(bilan.events.find(event => event.type === 'out').by).toBe('1-0-0');
@@ -138,10 +164,12 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
-    await page.getByRole('button', { name: 'Commencer la bataille' }).click();
-    await page.getByRole('button', { name: 'Phase suivante' }).click();
+    for (let i = 0; i < 3; i++) await click(page, 'Continuer');
+    await click(page, 'Commencer la bataille');
+    await nextPhase(page);
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toContainText('est monté sur son Cauchemar');
-    await page.getByRole('button', { name: 'Phase suivante' }).click();
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"] .allowance')).toContainText('Charge montée · jusqu’à 16″');
+    await nextPhase(page);
     const shooters = page.locator('.phase-cards');
     await expect(shooters.locator('[data-figure]')).toHaveCount(1);
     const fighter = shooters.locator('[data-figure="0-0-0"]');

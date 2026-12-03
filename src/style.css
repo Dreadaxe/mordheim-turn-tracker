@@ -73,13 +73,9 @@ figure strong, .figure strong { overflow-wrap: anywhere }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 }
 summary { color: var(--gold); cursor: pointer }
 .coverage, .kickoff, .export, .end { margin-top: 16px }
-.kickoff { display: flex; flex-wrap: wrap; gap: 12px; align-items: end }
-.kickoff label { flex: 1 1 200px; margin: 0 }
 .turnbar { position: sticky; top: 0; z-index: 1; padding: 14px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: #20241d }
 .turnbar h1 { font-size: clamp(1.35rem, 4vw, 2.25rem) }
 .stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 10px 0 }
-.stage span { text-align: center; background: #2b3026; border-radius: 4px; padding: 5px 2px; color: var(--muted); font-size: .875rem }
-.stage span[aria-current] { background: var(--gold); color: #211b13; font-weight: 700 }
 .phase-notes { margin: 14px 0 }
 .rule { color: #e7deca; border-left: 2px solid #92774f; padding: 4px 8px; overflow-wrap: anywhere }
 .gear { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere }
@@ -116,3 +112,79 @@ a { color: var(--gold) }
 .battle-roster { margin-top: 16px }
 .battle-roster > summary { padding: .5rem 0 }
 .phase-cards > .team:only-child { grid-column: 1 / -1 }
+
+/* The turn reads as a field journal, with navigation outside the working area. */
+.setup-shell, .battle-shell {
+  --violet: #c3a9ed;
+  --jade: #8bc7ad;
+  --rose: #eea59e;
+  --amber: #e4be83;
+  --phase-accent: var(--violet);
+  padding-bottom: 82px;
+}
+.tone-1 { --phase-accent: var(--jade) }
+.tone-2 { --phase-accent: var(--rose) }
+.tone-3 { --phase-accent: var(--amber) }
+.setup-shell > .stage { margin-top: 20px }
+.stage { padding: 0; list-style: none; gap: 7px }
+.stage li {
+  --milestone: var(--violet);
+  display: grid;
+  gap: 6px;
+  padding: 5px 3px;
+  text-align: center;
+  font-size: .875rem;
+  color: var(--muted);
+}
+.stage li[data-tone="1"] { --milestone: var(--jade) }
+.stage li[data-tone="2"] { --milestone: var(--rose) }
+.stage li[data-tone="3"] { --milestone: var(--amber) }
+.stage li::before {
+  content: "";
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.stage li.passed::before { background: color-mix(in srgb, var(--milestone) 55%, var(--panel)) }
+.stage li[aria-current] { color: var(--text); font-weight: 700 }
+.stage li[aria-current]::before { background: var(--milestone); height: 4px }
+.turnbar { background: #191c18; border-radius: 0 0 10px 10px; padding: 10px 14px 2px }
+.turn-head { display: flex; gap: 12px; align-items: center; justify-content: space-between }
+.turn-head h1 { font-size: clamp(1.13rem, 3vw, 1.65rem) }
+.turn-head .eyebrow { font-size: .875rem; margin-bottom: 2px }
+.battle-content { max-width: 860px; margin: auto }
+.decision-title { margin: 24px 0 16px; border-left: 3px solid var(--phase-accent); padding-left: 12px }
+.decision-title .eyebrow { color: var(--phase-accent) }
+.decision-title h2 { font-size: clamp(1.65rem, 5vw, 2.35rem) }
+.phase-cards > .panel { padding: 0; background: transparent; border: 0 }
+.phase-cards .figure { padding: 12px 14px; background: var(--panel) }
+.phase-cards .figure .row-title { margin-bottom: 2px }
+.phase-cards .figure-controls { justify-content: space-between }
+.phase-cards .figure-controls label:first-child { flex: 0 1 190px }
+.phase-notes > summary { color: var(--phase-accent); font-weight: 600 }
+.phase-notes[open] > summary { margin-bottom: 10px }
+.phase-notes .rout { margin-top: 0 }
+.movement-steps { padding-left: 0 }
+.allowance { color: var(--phase-accent); font-variant-numeric: tabular-nums }
+.briefing { white-space: pre-wrap }
+.step-dock {
+  position: fixed; z-index: 3; inset: auto 0 0;
+  background: #191c18; border-top: 1px solid var(--line);
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+}
+.step-dock-inner { max-width: 860px; margin: auto; display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px }
+.step-dock button { min-height: 48px; font-size: 1rem }
+.battle-shell .step-dock .primary { background: var(--phase-accent); border-color: var(--phase-accent) }
+.setup-decision { max-width: 720px }
+.first-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; border: 0; padding: 0; margin: 0 }
+.first-choice legend { margin-bottom: 10px }
+.first-choice label { display: flex; align-items: center; min-height: 62px; padding: 12px; margin: 0; border: 1px solid var(--line); border-radius: 8px }
+.first-choice label:has(:checked) { border-color: var(--gold); background: var(--inset) }
+.first-choice input { accent-color: var(--gold) }
+@media (max-width: 600px) {
+  .turn-head { align-items: start; gap: 6px }
+  .turn-head .actions { justify-content: end; gap: 4px }
+  .turn-head button { font-size: .875rem; min-height: 42px; padding-inline: 5px }
+  .stage { gap: 4px }
+  .stage li { font-size: .81rem; overflow-wrap: anywhere }
+}
