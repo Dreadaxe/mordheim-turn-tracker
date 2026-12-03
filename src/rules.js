@@ -28,7 +28,7 @@ export const movementSteps = [
     title: 'Charges',
     items: [
       { label: 'Déclarer', text: 'Annoncez les cibles avant de mesurer. Après les déclarations, vérifiez les charges imposées par la frénésie.', source: sources.psychology + '#frenzy' },
-      { label: 'Résoudre', text: 'Vérifiez la portée, le trajet et les éventuelles interceptions. Une charge réussie amène au contact par le trajet le plus direct. Si la cible est hors de portée, avancez vers elle de la distance normale de Mouvement.', source: sources.movement + '#charge' }
+      { label: 'Résoudre', text: 'Vérifiez la portée et le trajet. Un seul ennemi libre peut intercepter s’il se trouve à 2 pouces ou moins du trajet. Une charge réussie amène au contact par le trajet le plus direct. Si la cible est hors de portée, avancez vers elle de la distance normale de Mouvement.', source: sources.movement + '#charge' }
     ]
   },
   {

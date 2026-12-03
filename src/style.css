@@ -188,3 +188,31 @@ a { color: var(--gold) }
   .stage { gap: 4px }
   .stage li { font-size: .81rem; overflow-wrap: anywhere }
 }
+
+.phase-cards .movement-card { padding: 4px 9px }
+.movement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.45rem 2.2rem minmax(0, 16rem) 5rem;
+  gap: .35rem;
+  align-items: center;
+  min-height: 44px;
+}
+.movement-row > strong { display: flex; min-width: 0; white-space: nowrap }
+.movement-row > strong > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.movement-member { flex: none; white-space: pre }
+.movement-stat { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums }
+.movement-row .allowance { white-space: nowrap; text-align: right }
+.movement-action { display: flex; justify-content: flex-end; white-space: nowrap }
+.movement-action button { min-height: 44px; padding-inline: .5rem }
+.movement-action .check { margin: 0; gap: .25rem; display: flex }
+.movement-detail { border-top: 1px solid var(--line); padding-block: .5rem }
+@media (max-width: 600px) {
+  .movement-row {
+    grid-template-columns: minmax(0, 1fr) 1.65rem 1.35rem 8.6rem 3.75rem;
+    gap: .25rem;
+    font-size: .875rem;
+  }
+  .movement-row .allowance { font-size: .82rem }
+  .movement-action button { padding-inline: .3rem; font-size: .82rem }
+  .movement-action .check { font-size: .82rem }
+}
