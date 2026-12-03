@@ -35,6 +35,11 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const next = () => page.getByRole('button', { name: 'Phase suivante' }).click();
 
     await next();
+    await expect(page.locator('.movement-steps h3')).toHaveText([
+      'Charges', 'Mouvements obligatoires', 'Déplacements restants'
+    ]);
+    await expect(page.locator('.movement-steps')).toContainText('Stupidité');
+    await expect(page.locator('.movement-steps')).toContainText('Se cacher');
     await expect(page.locator('[data-figure="0-0-0"] .rule')).toHaveCount(0);
     await next();
     await expect(page.getByText('paire de pistolets de duel', { exact: false }).first()).toBeVisible();

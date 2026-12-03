@@ -99,3 +99,8 @@ a { color: var(--gold) }
   .turnbar .actions { gap: 4px }
   .turnbar button { padding-inline: 5px; flex: 1 }
 }
+
+.movement-steps { padding-left: 1.6rem; margin-bottom: 0 }
+.movement-steps > li + li { margin-top: 1rem }
+.movement-steps ul { padding-left: 1.15rem; margin-top: .4rem }
+.movement-steps ul li + li { margin-top: .4rem }

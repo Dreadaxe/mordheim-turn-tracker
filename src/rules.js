@@ -11,7 +11,6 @@ export const sources = {
 // Les conditions sont des clés évaluées par le tracker. Les consignes restent consultables hors ligne.
 export const reminders = [
   { phase: 0, condition: 'always', text: 'Commencez par la déroute si elle est requise. Résolvez ensuite les ralliements et la récupération de votre bande.', source: sources.recovery },
-  { phase: 1, condition: 'always', text: 'Déclarez les charges, puis résolvez les mouvements obligatoires et les déplacements restants.', source: sources.movement },
   { phase: 2, condition: 'always', text: 'Vérifiez ligne de vue, portée, couvert et priorité de cible avant de tirer. Les figurines engagées ne tirent pas.', source: sources.shooting },
   { phase: 3, condition: 'always', text: 'Les guerriers engagés des deux bandes combattent. Vérifiez l’ordre des attaques, puis les tests « Tout seul » à la fin de la phase de la bande active.', source: sources.combat },
   { phase: 0, condition: 'down', text: 'Confirmez si cette figurine se relève. Elle se déplace à demi-vitesse, ne court ni ne charge, et frappe en dernier ce tour.', source: sources.injury },
@@ -24,3 +23,33 @@ export const reminders = [
 ];
 
 export const ranged = equipment => /(?:\barcs?\b|\bbows?\b|longbow|shortbow|arbal[eè]te|crossbow|pistol|arquebuse|handgun|rifle|fronde|sling|tromblon|blunderbuss|javel|throwing|de jet)/i.test(equipment);
+
+export const movementSteps = [
+  {
+    title: 'Charges',
+    items: [
+      { label: 'Déclarer', text: 'Annoncez les cibles avant de mesurer. Après les déclarations, vérifiez les charges imposées par la frénésie.', source: sources.psychology + '#frenzy' },
+      { label: 'Résoudre', text: 'Vérifiez la portée, le trajet et les éventuelles interceptions. Une charge réussie amène au contact par le trajet le plus direct. Si la cible est hors de portée, avancez vers elle de la distance normale de Mouvement.', source: sources.movement + '#charge' }
+    ]
+  },
+  {
+    title: 'Mouvements obligatoires',
+    items: [
+      { label: 'Fuite', text: 'Appliquez le résultat du ralliement. Si le guerrier continue de fuir, déplacez-le de 2D6 pouces vers le bord le plus proche, en évitant les ennemis. S’il atteint le bord, retirez-le du combat.', source: sources.psychology + '#all-alone' },
+      { label: 'Stupidité', text: 'Après un échec au test de début de tour, lancez 1D6 si le guerrier est libre de tout corps à corps. Sur 1–3, il avance droit devant à demi-vitesse et s’arrête devant un obstacle ou à 1 pouce d’un ennemi rencontré. Sur 4–6, il reste sur place.', source: sources.psychology + '#stupidity' },
+      { label: 'Effets spéciaux', text: 'Appliquez les déplacements imposés par la bande, la monture, un sort ou le scénario au moment indiqué par leur règle. Par exemple, certains résultats d’animosité se résolvent dès le début du tour.', source: sources.psychology + '#animosity' }
+    ]
+  },
+  {
+    title: 'Déplacements restants',
+    items: [
+      { label: 'Rester sur place ou marcher', text: 'Chaque guerrier encore libre de se déplacer peut rester sur place ou avancer jusqu’à sa valeur de Mouvement.', source: sources.movement + '#moving' },
+      { label: 'Courir', text: 'Doublez le Mouvement si aucun ennemi pris en compte ne se trouve à 8 pouces au début du tour. Vérifiez après les déclarations de charge et ignorez les ennemis en fuite, sonnés, à terre ou cachés. Déclarez la course, car elle empêche le tir ce tour.', source: sources.movement + '#running' },
+      { label: 'Ramper ou se déplacer après s’être relevé', text: 'Un guerrier encore à terre peut ramper de 2 pouces. Au contact, il ne peut s’éloigner que si son adversaire combat aussi un autre guerrier. Un guerrier relevé ce tour se déplace à demi-vitesse, sans courir ni charger. S’il est engagé, il reste au contact.', source: sources.injury },
+      { label: 'Franchir le terrain', text: 'Les escaliers et échelles se franchissent normalement. Le terrain difficile réduit la vitesse de moitié, le très difficile au quart. Un obstacle de moins de 1 pouce de haut peut être franchi sans ralentir.', source: sources.movement + '#terrain' },
+      { label: 'Escalader', text: 'Commencez au contact de la paroi. Une figurine autre qu’un animal peut grimper ou descendre jusqu’à son Mouvement normal après un test d’Initiative réussi. Un échec bloque le mouvement en montée et provoque une chute en descente.', source: sources.movement + '#climbing' },
+      { label: 'Sauter', text: 'Pour descendre, sautez au maximum de 6 pouces et faites un test d’Initiative par tranche complète de 2 pouces. Pour franchir un vide, annoncez le saut avant de mesurer, vérifiez le Mouvement restant et réussissez un test d’Initiative. Le vide ne peut pas dépasser 3 pouces.', source: sources.movement + '#jumping-down' },
+      { label: 'Se cacher', text: 'Déclarez la figurine cachée et posez un marqueur si elle termine le mouvement dans une position où elle peut se dissimuler. Une figurine qui a couru, fui, chargé ou est sonnée ne peut pas se cacher ce tour.', source: sources.movement + '#hiding' }
+    ]
+  }
+];
