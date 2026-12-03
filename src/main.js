@@ -206,19 +206,34 @@ function statBlock(group, faction, keys, saves = false) {
     `<div><dt title="${title}">${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
 
-function weaponProfiles(weapons, stats) {
-  return `<div class="weapon-profiles">${weapons.map(weapon => {
+function weaponProfiles(weapons, stats, figureId) {
+  return `<div class="weapon-profiles">${weapons.map((weapon, index) => {
     const hit = shotThresholds(weapon, stats.CT);
     const range = typeof weapon.range === 'number' ? `${weapon.range}″` : weapon.range;
+    const bands = hit ? [
+      { label: `Courte (0-${hit.split}ps)`, threshold: hit.short, longRange: false },
+      { label: `Longue (${Math.floor(hit.split) + 1}-${weapon.range}ps)`, threshold: hit.long, longRange: true }
+    ] : [];
+    const helpId = band => `shot-${figureId}-${index}-${band.longRange ? 'long' : 'short'}`;
+    const base = 7 - Math.min(stats.CT, 10);
     return `<section class="weapon-profile">
       <strong>${escape(weapon.label)}</strong>
       ${weapon.source ? `<p>Portée <strong>${escape(range)}</strong> · Force <strong>${escape(
         weapon.strength === 'Porteur' && stats.F != null ? stats.F : weapon.strength)}</strong></p>
+      <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>
       ${hit ? `<dl class="shot-thresholds">
-        <div><dt>Courte · jusqu’à ${hit.split}ps</dt><dd>${Math.max(1, hit.short)}+</dd></div>
-        <div><dt>Longue · plus de ${hit.split}ps, jusqu’à ${weapon.range}ps</dt><dd>${Math.max(1, hit.long)}+</dd></div>
-      </dl>` : Number.isInteger(weapon.range) ? '<p>Jet pour toucher indisponible sans CT de tir.</p>' : ''}
-      <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>` : '<p>Profil d’arme non référencé.</p>'}
+        ${bands.map(band => `<div><dt>${band.label}</dt>
+          <dd><button type="button" class="rule-term" popovertarget="${helpId(band)}">${Math.max(1, band.threshold)}+</button></dd></div>`).join('')}
+      </dl>
+      ${bands.map(band => `<div popover id="${helpId(band)}" class="panel rule-popover" aria-label="Calcul du seuil pour toucher">
+        <h3>${band.label} · ${Math.max(1, band.threshold)}+</h3>
+        <p>CT ${stats.CT} donne un seuil de base de ${base}+.${weapon.hitBonus ? ` Bonus de l’arme de +${weapon.hitBonus} pour toucher.` : ''}
+        ${band.longRange ? (weapon.ignoresLongRange ? 'Cette arme ignore le malus de longue portée.' : 'Malus de −1 pour toucher à longue portée.') : 'Aucun malus de portée.'}</p>
+        ${band.longRange ? `<p>La longue portée commence dès que la distance dépasse ${hit.split}ps, même d’une fraction de pouce.</p>` : ''}
+        <p>Appliquez ensuite les autres modificateurs du tir, comme le déplacement ou le couvert.</p>
+        ${ref(sources.shooting + '#hit-modifiers')}
+      </div>`).join('')}` : Number.isInteger(weapon.range) ? '<p>Jet pour toucher indisponible sans CT de tir.</p>' : ''}
+      ` : '<p>Profil d’arme non référencé.</p>'}
     </section>`;
   }).join('')}</div>`;
 }
@@ -443,7 +458,7 @@ function figureCard(entry, battle, side, contextual = false) {
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? lossAttribution(battle, side, targetEvent) : ''}
-    ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction)) : ''}
+    ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction), figure.id) : ''}
     ${contextual && currentPhase === 3 ? woundControls(figure, groupStats(group, faction).PV) + meleeLoadout(group, groupStats(group, faction)) : ''}
     ${!contextual && group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
     ${relevant.map(rule => note(rule.text, rule.source)).join('')}
