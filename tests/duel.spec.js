@@ -62,7 +62,16 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByLabel('Zones, ordre ou particularités du déploiement').fill('Bords opposés');
     await click(page, 'Continuer');
     await expect(page.getByRole('radio', { name: 'La Cavalcade Maudite' })).toBeChecked();
+    const start = Date.UTC(2026, 11, 3, 21);
+    await page.clock.setFixedTime(start);
     await click(page, 'Commencer la bataille');
+    const timer = page.locator('.turn-timer time');
+    await expect(timer).toHaveText('0:00');
+    await page.clock.setFixedTime(start + 3000);
+    await expect(timer).toHaveText('0:03');
+    await page.getByRole('button', { name: 'Mettre le chrono en pause' }).click();
+    await page.clock.setFixedTime(start + 10000);
+    await expect(timer).toHaveText('0:03');
     const next = () => nextPhase(page);
 
     await next();
@@ -159,6 +168,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(target.getByLabel('État')).toHaveValue('ready');
     await next();
     await nextPhase(page, 'Passer à l’autre bande');
+    await expect(timer).toHaveText('0:00');
+    await expect(page.getByRole('button', { name: 'Reprendre le chrono' })).toBeVisible();
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await next();
     await next();
@@ -196,6 +207,9 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     roster = page.locator('.battle-roster');
     await page.goto(url);
     await expect(page.getByText('Prêt hors ligne')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reprendre le chrono' })).toBeVisible();
+    await expect(page.locator('.turn-timer time')).toHaveText('0:00');
+
     const font = await page.locator('.turnbar h1').evaluate(async title => {
       const loaded = await document.fonts.load('16px "Schoensperger Fr"', title.textContent);
       return { applied: getComputedStyle(title).fontFamily, loaded: loaded.some(face => face.status === 'loaded') };
@@ -223,6 +237,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const markers = page.locator('.turn-marker');
     await expect(page.locator('.turn-label')).toContainText('Tour 2 · Bande active');
     await expect(markers).toHaveCount(2);
+    await expect(page.locator('.turn-timer time')).toHaveText('0:00');
     await expect(markers.last()).toHaveClass('turn-marker current');
     await expect(page.getByText('Test de déroute requis')).toBeVisible();
     await expect(page.locator('.phase-notes ul')).toBeHidden();
@@ -230,6 +245,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await click(page, 'Étape suivante');
     await expect(page.locator('#notice')).toContainText('Confirmez le résultat');
     await page.getByLabel('Résultat de déroute').selectOption('échouée');
+    await expect(page.locator('.turn-times tbody tr')).toHaveCount(3);
+    await expect(page.locator('.turn-times tbody tr').first()).toContainText('0:03');
     await page.getByLabel('Objectifs de scénario').nth(1).fill('Tenir la place du marché');
     await page.getByLabel('XP confirmée (groupe)').nth(1).fill('1');
 

@@ -1,3 +1,4 @@
+import { startTurnClock, advanceTurnClock, pauseTurnClock, elapsedTurn, formatTurnTime } from '../src/turn-clock.js';
 import { defensiveSaves, meleeWeapon } from '../src/melee.js';
 import { rangedWeapon, shotThresholds } from '../src/weapons.js';
 import { groupTurnTests } from "../src/turn-tests.js";
@@ -117,4 +118,18 @@ test('les protections et les armes sont résumées pour leur phase', () => {
   assert.equal(meleeWeapon('hallebarde', 3).force, 4);
   assert.match(meleeWeapon('paire de pistolets de duel', 3).rule, /\+1 pour toucher/);
   assert.equal(meleeWeapon('arc', 3), null);
+});
+
+test('le chrono suit le passage de main et ignore les retours dans les phases', () => {
+  const clock = startTurnClock(0, 1000);
+  advanceTurnClock(clock, 3, 4000);
+  assert.equal(elapsedTurn(clock, 4000), 3000);
+  pauseTurnClock(clock, 4000);
+  assert.equal(elapsedTurn(clock, 9000), 3000);
+  clock.startedAt = 9000;
+  advanceTurnClock(clock, 4, 11000);
+  advanceTurnClock(clock, 3, 12000);
+  advanceTurnClock(clock, 4, 14000);
+  assert.deepEqual(clock.completed, [{ turn: 0, elapsedMs: 5000 }]);
+  assert.equal(formatTurnTime(elapsedTurn(clock, 14000)), '0:03');
 });

@@ -8,6 +8,7 @@ import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
+import { playerTurn, startTurnClock, elapsedTurn, pauseTurnClock, advanceTurnClock, formatTurnTime } from './turn-clock.js';
 import { reminders, sources, movementSteps, shootingPriority, allAlone, recoverySteps, shootingSteps, combatSteps, specialRules } from './rules.js';
 
 const app = document.querySelector('#app');
@@ -465,6 +466,34 @@ function figureCard(entry, battle, side, contextual = false) {
   </div>`;
 }
 
+function turnTimes(battle) {
+  const clock = battle.turnClock;
+  if (!clock) return '';
+  const entries = [...clock.completed, { turn: clock.turn, elapsedMs: elapsedTurn(clock) }];
+  return `<section class="panel turn-times">
+    <h3>Temps par tour</h3>
+    <table><thead><tr><th scope="col">Tour</th><th scope="col">Bande</th><th scope="col">Durée</th></tr></thead>
+    <tbody>${entries.map(entry => `<tr>
+      <td>${Math.floor(entry.turn / 2) + 1}</td>
+      <th scope="row">${escape(battle.teams[(battle.first + entry.turn) % 2].name)}</th>
+      <td ${!battle.finished && entry.turn === clock.turn ? 'data-live-turn-clock' : ''}>${formatTurnTime(entry.elapsedMs)}</td>
+    </tr>`).join('')}</tbody></table>
+  </section>`;
+}
+
+function turnTimer(battle) {
+  const clock = battle.turnClock;
+  const turn = playerTurn(battle.step);
+  const current = turn === clock.turn;
+  const elapsed = current ? elapsedTurn(clock) : clock.completed.find(entry => entry.turn === turn)?.elapsedMs;
+  const paused = clock.startedAt === null;
+  return `<div class="turn-timer">
+    <span>Temps du tour <time ${current ? 'data-live-turn-clock' : ''}>${elapsed == null ? '—' : formatTurnTime(elapsed)}</time></span>
+    ${current ? button(paused ? 'Reprendre' : 'Pause', 'toggle-turn-clock',
+      `class="quiet" aria-label="${paused ? 'Reprendre le chrono' : 'Mettre le chrono en pause'}"`) : ''}
+  </div>`;
+}
+
 function turnSummary(battle) {
   return `<section class="panel"><div class="battle-grid">${battle.teams.map(team => {
     const losses = rout(team);
@@ -513,7 +542,7 @@ function play(battle) {
     <div class="turn-head"><div><p class="eyebrow turn-label"><span>Tour ${turn} · Bande active</span>
       <span class="turn-markers" aria-hidden="true">${Array.from({ length: turn }, (_, index) =>
         `<span class="turn-marker${index === turn - 1 ? ' current' : ''}"></span>`).join('')}</span>
-    </p><h1>${escape(team.name)}</h1></div>
+    </p><h1>${escape(team.name)}</h1>${turnTimer(battle)}</div>
     <div class="actions">${button('Annuler la saisie', 'undo', data.history.length ? '' : 'disabled')}
     ${button('Terminer la bataille', 'finish', 'class="quiet"')}</div></div>
     ${progress(phases, step, 'Phases du tour')}
@@ -547,7 +576,7 @@ function play(battle) {
       ${ref(sources.psychology + '#all-alone')}
     </div>
   </div>` : ''}
-  ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
+  ${summary ? turnSummary(battle) + turnTimes(battle) : showRout ? '' : phaseCards(battle, active, step)}
   ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
   <details id="battle-roster" class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
@@ -570,6 +599,7 @@ function post(battle) {
   return `<div class="intro"><p class="eyebrow">Après-bataille · Tour ${round(battle)}</p><h1>Bilan de bataille</h1>
     <p>Vérifiez les faits et saisissez les gains d’expérience confirmés à la table.</p></div>
     ${battle.briefing || battle.deployment ? turnSummary(battle) : ''}
+    ${turnTimes(battle)}
     <div class="battle-grid">${battle.teams.map((team, side) => `<article class="panel" data-side="${side}">
       <h2>${escape(team.name)}</h2><p>${figures(team).length} participants · ${figures(team).filter(({ figure }) => figure.state === 'out').length} hors de combat</p>
       <div class="fields"><label>Résultat <select data-team="result">${options(results, team.result)}</select></label>
@@ -797,6 +827,7 @@ app.addEventListener('change', async ({ target }) => {
         const active = activeIndex(battle);
         current.teams[active].result = 'loss';
         current.teams[1 - active].result = 'win';
+        pauseTurnClock(current.turnClock);
         current.finished = true;
       }
     });
@@ -867,6 +898,7 @@ app.addEventListener('click', async event => {
     case 'start':
       if (!data.slots.every(slot => slot.roster)) break;
       data.battle = startBattle(data.slots.map(slot => slot.roster), data.first, data.scenario);
+      data.battle.turnClock = startTurnClock(0);
       if (scenarioTitles.has(data.scenarioPath)) data.battle.scenarioSource = scenarioSource(data.scenarioPath);
       data.battle.briefing = data.briefing ?? '';
       data.battle.deployment = data.deployment ?? '';
@@ -887,6 +919,7 @@ app.addEventListener('click', async event => {
       }
       battle.substep = 0;
       battle.step++;
+      advanceTurnClock(battle.turnClock, battle.step);
       battle.furthestStep = Math.max(battle.step, battle.furthestStep);
       window.scrollTo(0, 0);
       break;
@@ -905,6 +938,13 @@ app.addEventListener('click', async event => {
           previous.step = battle.step;
           previous.substep = battle.substep;
           previous.furthestStep = battle.furthestStep;
+        }
+        if (battle.turnClock) {
+          const wasRunning = previous.turnClock?.startedAt != null;
+          previous.turnClock = battle.turnClock;
+          if (battle.finished && !previous.finished && wasRunning) previous.turnClock.startedAt = Date.now();
+        } else if (!previous.finished) {
+          previous.turnClock = startTurnClock(previous.furthestStep ?? previous.step);
         }
         data.battle = previous;
       }
@@ -934,8 +974,15 @@ app.addEventListener('click', async event => {
       commit(current => current.events.push({ ...eventBase(current), type: 'rally', target: figure.id, outcome: 'échoué' }));
       message = 'Ralliement échoué enregistré.';
       break;
+    case 'toggle-turn-clock':
+      if (battle.turnClock.startedAt === null) battle.turnClock.startedAt = Date.now();
+      else pauseTurnClock(battle.turnClock);
+      break;
     case 'finish':
-      commit(current => { current.finished = true; });
+      commit(current => {
+        pauseTurnClock(current.turnClock);
+        current.finished = true;
+      });
       window.scrollTo(0, 0);
       break;
     case 'reset':
@@ -961,7 +1008,17 @@ app.addEventListener('click', async event => {
   render();
 });
 
+if (data.battle && !data.battle.finished && !data.battle.turnClock) {
+  data.battle.turnClock = startTurnClock(data.battle.furthestStep ?? data.battle.step);
+  save();
+}
 render();
+setInterval(() => {
+  const clock = data.battle?.turnClock;
+  if (clock?.startedAt == null || data.battle.finished) return;
+  const value = formatTurnTime(elapsedTurn(clock));
+  for (const element of app.querySelectorAll('[data-live-turn-clock]')) element.textContent = value;
+}, 250);
 const offline = document.querySelector('#offline');
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const ready = () => {

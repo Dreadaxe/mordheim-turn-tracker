@@ -314,3 +314,13 @@ button.charge-trigger {
   background: transparent;
   border-color: currentColor;
 }
+
+.turn-timer { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .55rem; margin-top: .35rem }
+.turn-timer span { color: var(--muted); font-size: .85rem }
+.turn-timer time, .turn-times td:last-child { color: var(--gold); font-variant-numeric: tabular-nums }
+.turn-timer time { margin-inline-start: .2rem; font-weight: 700 }
+.turn-timer button { min-height: 34px; padding: 2px .5rem }
+.turn-times { margin-block: .75rem }
+.turn-times table { width: 100%; margin-top: .6rem; border-collapse: collapse; text-align: left }
+.turn-times :is(th, td) { padding: .3rem .5rem; border-bottom: 1px solid var(--line) }
+.turn-times tbody th { font-weight: normal }
