@@ -232,3 +232,8 @@ a { color: var(--gold) }
 }
 .tone-1 details.phase-notes:not([open]) { padding-block: 0 }
 .tone-1 details.phase-notes:not([open]) > summary { min-height: 44px; align-content: center }
+
+.shot-thresholds { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin: .35rem 0 }
+.shot-thresholds > div { display: flex; align-items: baseline; gap: .35rem }
+.shot-thresholds dt { color: var(--muted); font-size: .875rem }
+.shot-thresholds dd { margin: 0; color: var(--phase-accent); font-weight: 700 }

@@ -1,7 +1,7 @@
 import { groupTurnTests, turnTests } from './turn-tests.js';
 import { scenarioGroups, scenarioIndex, scenarioSite, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
-import { rangedWeapon } from './weapons.js';
+import { rangedWeapon, shotThresholds } from './weapons.js';
 import './style.css';
 import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
@@ -181,13 +181,21 @@ function statBlock(group, faction, keys) {
     `<div><dt title="${characteristics[key]}">${key}</dt><dd>${escape(stats[key] ?? '—')}</dd></div>`).join('')}</dl>`;
 }
 
-function weaponProfiles(weapons, strength) {
-  return `<div class="weapon-profiles">${weapons.map(weapon => `<section class="weapon-profile">
-    <strong>${escape(weapon.label)}</strong>
-    ${weapon.source ? `<p>Portée <strong>${escape(weapon.range)}</strong> · Force <strong>${escape(
-      weapon.strength === 'Porteur' && strength != null ? strength : weapon.strength)}</strong></p>
-    <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>` : '<p>Profil d’arme non référencé.</p>'}
-  </section>`).join('')}</div>`;
+function weaponProfiles(weapons, stats) {
+  return `<div class="weapon-profiles">${weapons.map(weapon => {
+    const hit = shotThresholds(weapon, stats.CT);
+    const range = typeof weapon.range === 'number' ? `${weapon.range}″` : weapon.range;
+    return `<section class="weapon-profile">
+      <strong>${escape(weapon.label)}</strong>
+      ${weapon.source ? `<p>Portée <strong>${escape(range)}</strong> · Force <strong>${escape(
+        weapon.strength === 'Porteur' && stats.F != null ? stats.F : weapon.strength)}</strong></p>
+      ${hit ? `<dl class="shot-thresholds">
+        <div><dt>Courte · jusqu’à ${hit.split} ps</dt><dd>${Math.max(1, hit.short)}+</dd></div>
+        <div><dt>Longue · plus de ${hit.split} ps, jusqu’à ${weapon.range} ps</dt><dd>${Math.max(1, hit.long)}+</dd></div>
+      </dl>` : Number.isInteger(weapon.range) ? '<p>Jet pour toucher indisponible sans CT de tir.</p>' : ''}
+      <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>` : '<p>Profil d’arme non référencé.</p>'}
+    </section>`;
+  }).join('')}</div>`;
 }
 
 const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['CC', 'F', 'E', 'PV', 'I', 'A']];
@@ -316,7 +324,7 @@ function figureCard(entry, battle, side, contextual = false) {
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? `<label>Mis hors de combat par <select data-attribution>${options({ '': 'Inconnu', ...Object.fromEntries(opponents) }, targetEvent.by ?? '')}</select></label>` : ''}
-    ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction).F) : ''}
+    ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction)) : ''}
     ${contextual && currentPhase === 3 ? `<p class="gear"><strong>Équipement de mêlée</strong> · ${escape(group.equipment.filter(item =>
       !rangedWeapon(item) || /pistol/i.test(item)).join(' · ') || 'Aucun renseigné')}</p>` : ''}
     ${!contextual && group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
@@ -396,6 +404,7 @@ function play(battle) {
   ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
   ${step === 1 && substep === 0 ? note('I = Initiative. Elle sert à détecter une cible hors de vue à 4 ps ou moins, si elle n’est pas cachée, et à réussir les tests de charge plongeante.', sources.movement + '#charge') : ''}
   ${step === 1 && substep === 2 ? note('I = Initiative. Elle sert aux tests d’escalade et de saut. Un guerrier repère aussi automatiquement les ennemis cachés jusqu’à sa valeur d’Initiative en ps.', sources.movement + '#hiding') : ''}
+  ${step === 2 ? note('Jets pour toucher indiqués avec la CT, la portée et le bonus de l’arme. Appliquez les autres modificateurs selon le tir : −1 pour un déplacement, −1 pour le couvert, +1 contre une Grande cible. Se relever ou pivoter sur place ne compte pas comme un déplacement. Vérifiez les exceptions de l’arme. Un guerrier qui a couru ne peut pas tirer.', sources.shooting + '#hit-modifiers') : ''}
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   <details class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
