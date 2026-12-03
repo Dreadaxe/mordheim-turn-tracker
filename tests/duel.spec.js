@@ -86,6 +86,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await click(page, 'Étape suivante');
     await expect(page.getByRole('heading', { name: 'Déplacements restants', exact: true }).first()).toBeVisible();
     await page.getByText('Résumé des règles').click();
+    await expect(page.locator('.movement-steps')).toContainText('avant de déplacer les chargeurs');
+    await expect(page.locator('.movement-steps')).toContainText('Déclarez ci-dessous la course');
     await expect(page.locator('.movement-steps')).toContainText('Se cacher');
     await page.locator('.phase-cards [data-figure="0-1-0"]').getByLabel('A couru ce tour').check();
     await next();
