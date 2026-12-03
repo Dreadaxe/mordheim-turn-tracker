@@ -291,3 +291,16 @@ a { color: var(--gold) }
 .combat-rule { margin: .7rem 0 }
 .rule-popover { color: var(--text); background: var(--panel); width: min(32rem, calc(100vw - 2rem)); max-height: 80vh }
 .rule-popover::backdrop { background: rgb(0 0 0 / 40%) }
+
+button.rule-term {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .15em;
+}
+button.rule-term:hover { color: var(--phase-accent) }

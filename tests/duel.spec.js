@@ -85,6 +85,12 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     ]);
     await expect(chargeRules).toContainText('+1 en Force et +1 pour toucher');
     await expect(chargeRules).toContainText('Frapper en premier');
+    await chargeRules.getByRole('button', { name: 'frappe en premier', exact: true }).click();
+    const firstStrike = page.locator('#special-rule-firstStrike');
+    await expect(firstStrike).toBeVisible();
+    await expect(firstStrike).toContainText('Initiative décroissante');
+    await page.keyboard.press('Escape');
+    await expect(firstStrike).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge 8″');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
