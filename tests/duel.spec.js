@@ -173,6 +173,13 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     roster = page.locator('.battle-roster');
     await page.goto(url);
     await expect(page.getByText('Prêt hors ligne')).toBeVisible();
+    const font = await page.locator('.turnbar h1').evaluate(async title => {
+      const loaded = await document.fonts.load('16px "Schoensperger Fr"', title.textContent);
+      return { applied: getComputedStyle(title).fontFamily, loaded: loaded.some(face => face.status === 'loaded') };
+    });
+    expect(font.applied).toContain('Schoensperger Fr');
+    expect(font.loaded).toBe(true);
+
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await expect(page.locator('.turnbar .eyebrow')).toContainText('Tour 1');
     await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
