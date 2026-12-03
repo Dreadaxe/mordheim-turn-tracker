@@ -1,3 +1,4 @@
+import { scenarioGroups, scenarioIndex, scenarioSite, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
 import { rangedWeapon } from './weapons.js';
 import './style.css';
@@ -116,9 +117,16 @@ function navigation(previous, next) {
 function setupDecision(step) {
   const names = data.slots.map(slot => escape(slot.roster?.name ?? slot.draft?.name ?? 'Bande'));
   if (step === 1) return `<section class="panel setup-decision">
+    <label>Catalogue de scénarios <select data-scenario-catalog>
+      <option value="">Choisir dans le catalogue</option>
+      ${Object.entries(scenarioGroups).map(([source, entries]) => `<optgroup label="${escape(source)}">
+        ${entries.map(([title, path, author]) => `<option value="${escape(path)}" ${selected(path, data.scenarioPath)}>${escape(author ? `${title} · ${author}` : title)}</option>`).join('')}
+      </optgroup>`).join('')}
+    </select></label>
     <label>Scénario <input data-setup="scenario" placeholder="Nom du scénario" value="${escape(data.scenario)}"></label>
     <label>Objectif ou condition de victoire <textarea data-setup="briefing" rows="3">${escape(data.briefing)}</textarea></label>
-    <a target="_blank" rel="noopener noreferrer" href="https://mordheimer.net/docs/campaigns/scenarios">Consulter les scénarios</a>
+    <a data-scenario-source target="_blank" rel="noopener noreferrer"
+      href="${escape(scenarioTitles.has(data.scenarioPath) ? scenarioSite + data.scenarioPath : scenarioIndex)}">${scenarioTitles.has(data.scenarioPath) ? 'Consulter la fiche du scénario' : 'Consulter l’index des scénarios'}</a>
   </section>`;
   if (step === 2) return `<section class="panel setup-decision">
     <p>Disposez le terrain et déployez les deux bandes selon le scénario choisi.</p>
@@ -310,6 +318,7 @@ function turnSummary(battle) {
     return `<div><h3>${escape(team.name)}</h3><p>${out} hors de combat · ${losses.losses} perte(s) comptée(s) pour la déroute</p></div>`;
   }).join('')}</div>
   ${battle.scenario ? `<h3>${escape(battle.scenario)}</h3>` : ''}
+  ${battle.scenarioSource ? ref(battle.scenarioSource) : ''}
   ${battle.briefing ? `<p class="briefing">${escape(battle.briefing)}</p>` : ''}
   ${battle.deployment ? `<details><summary>Notes de déploiement</summary><p class="briefing">${escape(battle.deployment)}</p></details>` : ''}
   </section>`;
@@ -486,6 +495,13 @@ app.addEventListener('input', ({ target }) => {
     invalidate(slot, target);
   } else if (target.dataset.setup) {
     data[target.dataset.setup] = target.dataset.setup === 'first' ? Number(target.value) : target.value;
+    if (target.dataset.setup === 'scenario') {
+      data.scenarioPath = '';
+      app.querySelector('[data-scenario-catalog]').value = '';
+      const link = app.querySelector('[data-scenario-source]');
+      link.href = scenarioIndex;
+      link.textContent = 'Consulter l’index des scénarios';
+    }
   } else if (battle?.finished && (target.dataset.team || target.matches('[data-group-xp], [data-figure-xp]'))) {
     if (!target.validity.valid) return;
     if (target.dataset.team) team[target.dataset.team] = target.value;
@@ -539,7 +555,10 @@ app.addEventListener('submit', event => {
 app.addEventListener('change', async ({ target }) => {
   const { slot, figure } = context(target);
   const battle = data.battle;
-  if (target.type === 'file') {
+  if (target.matches('[data-scenario-catalog]')) {
+    data.scenarioPath = scenarioTitles.has(target.value) ? target.value : '';
+    if (data.scenarioPath) data.scenario = scenarioTitles.get(data.scenarioPath);
+  } else if (target.type === 'file') {
     const file = target.files[0];
     if (!file) return;
     try {
@@ -623,6 +642,7 @@ app.addEventListener('click', async event => {
     case 'start':
       if (!data.slots.every(slot => slot.roster)) break;
       data.battle = startBattle(data.slots.map(slot => slot.roster), data.first, data.scenario);
+      if (scenarioTitles.has(data.scenarioPath)) data.battle.scenarioSource = scenarioSite + data.scenarioPath;
       data.battle.briefing = data.briefing ?? '';
       data.battle.deployment = data.deployment ?? '';
       window.scrollTo(0, 0);
