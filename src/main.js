@@ -95,7 +95,7 @@ function editor(slot, side) {
 
 const setupStages = ['Bandes', 'Scénario', 'Déploiement', 'Premier tour'];
 const turnStages = [
-  ['Vérifier la déroute', 'Rallier et relever'],
+  ['Vérifier la déroute', 'Ralliement et blessures'],
   ['Déclarer les charges', 'Mouvements obligatoires', 'Déplacements restants'],
   ['Résoudre les tirs'],
   ['Résoudre les mêlées', 'Vérifier la fin du tour']
@@ -203,7 +203,7 @@ function phaseFigures(team, step, substep, turn) {
 
 function phaseCards(battle, active, step) {
   const sides = step === 3 ? [active, 1 - active] : [active];
-  const empty = ['Aucun guerrier à rallier ou à relever.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
+  const empty = ['Aucun guerrier en fuite, à terre ou sonné.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
   return `<div class="battle-grid phase-cards">${sides.map(side => {
     const team = battle.teams[side];
     const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
@@ -343,9 +343,9 @@ function play(battle) {
   <div class="battle-content">
   <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
-  <${showRout ? 'section' : 'details'} class="panel phase-notes" data-position="${battle.step}-${substep}" ${step === 2 && phaseFigures(team, step, substep, Math.floor(battle.step / 4)).length === 0 ? 'open' : ''}>
+  <${showRout ? 'section' : 'details'} class="panel phase-notes" data-position="${battle.step}-${substep}" ${(!showRout && step === 0) || step === 2 && phaseFigures(team, step, substep, Math.floor(battle.step / 4)).length === 0 ? 'open' : ''}>
     ${showRout ? '' : '<summary>Règles de cette étape</summary>'}
-    ${reminders.filter(rule => rule.phase === step && rule.condition === 'always' && !summary).map(rule => note(rule.text, rule.source)).join('')}
+    ${reminders.filter(rule => rule.phase === step && rule.condition === 'always' && (rule.substep == null || rule.substep === substep) && !summary).map(rule => note(rule.text, rule.source)).join('')}
     ${step === 1 ? `<section class="movement-steps">
       <h3>${escape(movementSteps[substep].title)}</h3>
       <ul class="rule-items">${ruleItems(movementSteps[substep].items)}</ul>
@@ -651,7 +651,7 @@ app.addEventListener('click', async event => {
       if (phase(battle) === 0 && battle.step === battle.furthestStep) {
         const check = rout(battle.teams[activeIndex(battle)]);
         if (check.losses >= check.threshold && !battle.events.some(e => e.type === 'rout' && e.step === battle.step)) {
-          message = 'Confirmez le résultat du test de déroute avant de passer au mouvement.';
+          message = 'Confirmez le résultat du test de déroute avant de passer au ralliement et aux blessures.';
           break;
         }
       }
