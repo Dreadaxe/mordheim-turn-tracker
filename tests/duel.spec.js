@@ -153,7 +153,10 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await next();
 
     let roster = page.locator('.battle-roster');
-    await roster.getByText('Toutes les figurines et leurs états').click();
+    const cavalcadeMelee = page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' });
+    await cavalcadeMelee.getByRole('button', { name: '0 en mêlée · Modifier' }).click();
+    await expect(roster.locator('[data-figure="0-0-0"]').getByLabel('Engagé')).toBeFocused();
+    await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
     const cavalry = roster.locator('[data-figure="0-1-0"]');
     await cavalry.getByLabel('État').selectOption('out');
     await cavalry.getByLabel('Mis hors de combat par').selectOption('1-0-0');

@@ -298,3 +298,5 @@ button.rule-term {
   text-underline-offset: .15em;
 }
 button.rule-term:hover { color: var(--phase-accent) }
+
+.engagement-link { margin-block: .4rem }
