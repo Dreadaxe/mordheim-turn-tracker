@@ -103,7 +103,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByText('Règles de cette étape').click();
     await expect(page.locator('.movement-steps')).toContainText('Stupidité');
     await click(page, 'Étape suivante');
-    await expect(page.getByRole('heading', { name: 'Déplacements restants', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Autres mouvements', exact: true }).first()).toBeVisible();
     await page.getByText('Règles de cette étape').click();
     await expect(page.locator('.movement-steps')).toContainText('avant de déplacer les chargeurs');
     await expect(page.locator('.movement-steps')).toContainText('Déclarez ci-dessous la course');
@@ -120,7 +120,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await next();
     await page.getByText('Règles de cette étape').click();
     const priority = page.locator('.shooting-priority');
-    await expect(priority.getByRole('heading', { name: 'Priorité des cibles' })).toBeVisible();
+    await expect(priority.getByRole('heading', { name: 'Cible prioritaire' })).toBeVisible();
     await expect(priority.locator('li strong')).toHaveText([
       'Cible la plus proche', 'Cible plus facile à toucher', 'Fuite et blessures', 'Grande cible', 'Tir en hauteur'
     ]);
@@ -213,6 +213,9 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
     await page.getByText('Règles de cette étape').click();
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
+    await page.locator('.phase-notes').getByRole('button', { name: 'parade', exact: true }).click();
+    await expect(page.locator('#special-rule-parry')).toContainText('dépassez le meilleur jet');
+    await page.keyboard.press('Escape');
 
     await nextPhase(page, 'Passer à l’autre bande');
     const markers = page.locator('.turn-marker');

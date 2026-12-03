@@ -103,7 +103,7 @@ function editor(slot, side) {
 const setupStages = ['Bandes', 'Scénario', 'Déploiement', 'Premier tour'];
 const turnStages = [
   ['Vérifier la déroute', 'Ralliement et blessures'],
-  ['Déclarer les charges', 'Mouvements obligatoires', 'Déplacements restants'],
+  ['Déclarer les charges', 'Mouvements obligatoires', 'Autres mouvements'],
   ['Résoudre les tirs'],
   ['Résoudre les mêlées', 'Vérifier la fin du tour']
 ];
@@ -292,7 +292,7 @@ function phaseCards(battle, active, step) {
   return `<div class="battle-grid phase-cards">${sides.map(side => {
     const team = battle.teams[side];
     const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
-    return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Récupération des guerriers', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
+    return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Guerriers en fuite ou blessés', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
       ${step === 3 ? button(`${entries.length} en mêlée · Modifier`, 'edit-engagements',
         `class="quiet engagement-link" data-roster-for="${side}" aria-controls="battle-roster"`) : ''}
       ${!entries.length ? `<p>${empty[step]}</p>` : step === 1 && turnStage(battle) === 2 ?
@@ -526,7 +526,7 @@ function play(battle) {
     ${step === 1 ? `<ul class="rule-items movement-steps">${ruleItems(movementSteps[substep])}</ul>` : ''}
     ${step === 2 ? `<ul class="rule-items">
       ${ruleItems(shootingSteps.slice(0, 1))}
-      <li class="shooting-priority"><h3>Priorité des cibles</h3>
+      <li class="shooting-priority"><h3>Cible prioritaire</h3>
         <ul class="rule-items">${ruleItems(shootingPriority)}</ul>
       </li>
       ${ruleItems(shootingSteps.slice(1))}
