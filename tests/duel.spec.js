@@ -81,7 +81,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(chargeRules).toContainText('Figurines cachées');
     await expect(chargeRules.locator('li strong')).toHaveText([
       'Peut-il charger ?', 'Visibilité', 'Figurines cachées', 'Déclarer en premier',
-      'Peur et interception', 'Résoudre', 'Charge plongeante', 'Frapper en premier'
+      'Peur et interception', 'Résoudre', 'Escalader en chargeant', 'Charge plongeante', 'Frapper en premier'
     ]);
     await expect(chargeRules).toContainText('+1 en Force et +1 pour toucher');
     await expect(chargeRules).toContainText('Frapper en premier');
