@@ -1,0 +1,106 @@
+import { test, expect, chromium } from '@playwright/test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const url = 'http://127.0.0.1:4173/mordheim-tracker/';
+const example = name => fileURLToPath(new URL('../public/exemples/' + name, import.meta.url));
+
+test('duel complet puis reprise hors ligne avec le même profil navigateur', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'mordheim-duel-'));
+  const launch = () => chromium.launchPersistentContext(profile, {
+    executablePath: process.env.CHROMIUM_PATH, viewport: { width: 390, height: 844 }
+  });
+  let context;
+  try {
+    context = await launch();
+    let page = context.pages()[0];
+    await page.goto(url);
+    await expect(page.getByText('Prêt hors ligne')).toBeVisible();
+
+    await page.getByLabel('Ouvrir un fichier bande 1').setInputFiles(example('cavalcade.json'));
+    await page.getByLabel('Liste source').nth(1).fill(await readFile(example('reikland.txt'), 'utf8'));
+    await page.getByRole('button', { name: 'Analyser la liste' }).nth(1).click();
+    await expect(page.getByText('4 figurines', { exact: true })).toHaveCount(2);
+    await page.getByLabel('Guerrier destinataire').selectOption('0');
+    await page.getByRole('button', { name: 'Attribuer en équipement' }).click();
+    await expect(page.locator('input[value="épée, pistolet, Corde et grappin"]')).toHaveCount(1);
+
+    const validate = page.getByRole('button', { name: 'Valider la bande' });
+    await validate.first().click();
+    await validate.nth(1).click();
+    await page.getByLabel('Scénario').fill('Escarmouche');
+    await page.getByRole('button', { name: 'Commencer la bataille' }).click();
+    const next = () => page.getByRole('button', { name: 'Phase suivante' }).click();
+
+    await next();
+    await next();
+    await expect(page.getByText('paire de pistolets de duel', { exact: false }).first()).toBeVisible();
+    await next();
+    await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
+    await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
+    await next();
+    await next();
+    await next();
+    await page.getByRole('button', { name: 'Phase précédente' }).click();
+    await expect(page.locator('[aria-current=step]')).toHaveText('Tir');
+    await next();
+
+    const cavalry = page.locator('[data-figure="0-1-0"]');
+    await cavalry.getByLabel('État').selectOption('out');
+    await cavalry.getByLabel('Mis hors de combat par').selectOption('1-0-0');
+    await page.locator('[data-figure="0-0-0"]').getByLabel('Engagé').check();
+    await page.locator('[data-figure="1-0-0"]').getByLabel('Engagé').check();
+    await page.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('stunned');
+    await page.getByRole('button', { name: 'Annuler la saisie' }).click();
+    await expect(page.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('ready');
+    await page.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('down');
+    await context.close();
+    context = await launch();
+    await context.setOffline(true);
+    page = context.pages()[0];
+    await page.goto(url);
+    await expect(page.getByText('Prêt hors ligne')).toBeVisible();
+    await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
+    await expect(page.locator('.turnbar .eyebrow')).toContainText('Tour 1');
+    await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
+    await expect(page.locator('[data-figure="0-1-0"]').getByLabel('État')).toHaveValue('out');
+    await expect(page.locator('[data-figure="0-1-1"]').getByLabel('État')).toHaveValue('ready');
+    await expect(page.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
+    await expect(page.locator('.team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 en mêlée')).toBeVisible();
+    await expect(page.locator('.team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
+    await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
+    await expect(page.getByText('Test de déroute requis')).toBeVisible();
+    await expect(page.getByText('1 perte(s) comptée(s) / 4 participants comptés', { exact: false })).toBeVisible();
+    await next();
+    await expect(page.locator('#notice')).toContainText('Confirmez le résultat');
+    await page.getByLabel('Résultat de déroute').selectOption('échouée');
+    await page.getByLabel('Objectifs de scénario').nth(1).fill('Tenir la place du marché');
+    await page.getByLabel('XP confirmée (groupe)').nth(1).fill('1');
+
+    for (const format of ['texte', 'JSON']) {
+      const completed = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Télécharger le ' + format }).click();
+      const download = await completed;
+      const content = await readFile(await download.path(), 'utf8');
+      expect(content).toContain('Tenir la place du marché');
+      if (format === 'JSON') {
+        const bilan = JSON.parse(content);
+        expect(bilan.teams.map(team => team.result)).toEqual(['loss', 'win']);
+        expect(bilan.teams[1].groups[1].xp).toBe('1');
+        expect(bilan.events.find(event => event.type === 'out').by).toBe('1-0-0');
+        const group = bilan.teams[0].groups[1];
+        expect(group.figures[0].groupId).toBe(group.id);
+        expect(group.figures.map(figure => figure.state)).toEqual(['out', 'ready', 'ready']);
+      } else {
+        expect(content).toContain('Masques de Cendre · 1 hors de combat · Otto le Borgne');
+      }
+    }
+  } finally {
+    await context?.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});

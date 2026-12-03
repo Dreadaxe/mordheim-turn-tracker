@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseRoster, rosterErrors, total } from '../src/import.js';
+import { startBattle, rout, figures, activeIndex, round } from '../src/battle.js';
+
+const example = name => readFileSync(new URL('../public/exemples/' + name, import.meta.url), 'utf8');
+
+test('Texte FR : individu, groupe, équipement et ligne à vérifier', () => {
+  const roster = parseRoster(example('reikland.txt'));
+  assert.equal(total(roster), 4);
+  assert.deepEqual(roster.groups.map(({ profile, count, kind }) => [profile, count, kind]), [
+    ['Capitaine', 1, 'hero'], ['Tireurs', 3, 'henchman']
+  ]);
+  assert.equal(roster.groups[0].name, 'Otto le Borgne');
+  assert.equal(roster.unresolved[0].text, 'Corde et grappin');
+});
+
+test('Texte EN : quantités d’armes, retrait et choix explicite de paire', () => {
+  const roster = parseRoster(`The Watch
+Heroes:
+• The Fox — Captain: 2 × daggers, pistol
+Henchmen:
+* 3x Marksmen
+  - long bow
+  - brace of pistols
+Note for the campaign`);
+  assert.equal(total(roster), 4);
+  assert.deepEqual(roster.groups[0].equipment, ['2 × daggers', 'pistol']);
+  assert.deepEqual(roster.groups[1].equipment, ['long bow', 'brace of pistols']);
+  assert.equal(roster.unresolved.length, 1);
+});
+
+test('JSON natif : réimport, profil libre, rejet catalogue et version inconnue', () => {
+  const roster = parseRoster(example('cavalcade.json'));
+  assert.equal(rosterErrors(roster), '');
+  roster.groups[0].profile = 'Profil maison';
+  assert.deepEqual(parseRoster(JSON.stringify(roster)), roster);
+  assert.throws(() => parseRoster('{"fighters":[]}'), /JSON non reconnu/);
+  assert.throws(() => parseRoster(JSON.stringify({ ...roster, version: 2 })), /JSON non reconnu/);
+  assert.throws(() => parseRoster(JSON.stringify({ ...roster, groups: [null] })), /invalide/);
+});
+
+test('Les pertes sont individuelles et le seuil suit le quart de l’effectif initial', () => {
+  const roster = parseRoster(example('reikland.txt'));
+  const other = parseRoster(example('cavalcade.json'));
+  other.groups[0].routCounts = false;
+  const battle = startBattle([roster, other], 1, '');
+  const [first, second] = battle.teams;
+  first.groups[1].figures[0].state = 'out';
+  second.groups[0].figures[0].state = 'out';
+  assert.equal(figures(first).filter(({ figure }) => figure.state === 'ready').length, 3);
+  assert.deepEqual(rout(first), { initial: 4, losses: 1, threshold: 1, excluded: 0 });
+  assert.deepEqual(rout(second), { initial: 4, losses: 0, threshold: 1, excluded: 1 });
+  for (const [step, side, turn] of [[0, 1, 1], [4, 0, 1], [8, 1, 2]]) {
+    battle.step = step;
+    assert.equal(activeIndex(battle), side);
+    assert.equal(round(battle), turn);
+  }
+});
+
+test('export réel BitDeathLabs v2 : nom, profil, groupe et armes par membre', () => {
+  const roster = parseRoster(example('bitdeathlabs-reikland.json'));
+  assert.equal(rosterErrors(roster), '');
+  assert.equal(roster.faction, 'Reikland Mercenaries');
+  assert.equal(total(roster), 4);
+  assert.deepEqual(roster.groups.map(g => [g.name, g.profile, g.kind, g.count, g.equipment]), [
+    ['Otto', 'Mercenary Captain', 'hero', 1, ['Sword']],
+    ['Les Veilleurs', 'Marksman', 'henchman', 3, ['Long bow']]
+  ]);
+  assert.deepEqual(parseRoster(JSON.stringify(roster)), roster);
+});
+
+test('exceptions de déroute : Sabretusk dans l’effectif, Ninja hors du calcul', () => {
+  const roster = parseRoster('Ogres\nFaction : Maneaters\nHéros\n- Chef\nHommes de main\n- Sabretusk\n- Ninja');
+  const battle = startBattle([roster, roster], 0, '');
+  const team = battle.teams[0];
+  team.groups[1].figures[0].state = 'out';
+  team.groups[2].figures[0].state = 'out';
+  assert.deepEqual(rout(team), { initial: 2, losses: 0, threshold: 1, excluded: 2, excludedParticipants: 1 });
+  assert.deepEqual(parseRoster(JSON.stringify(roster)), roster);
+});

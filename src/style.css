@@ -1,0 +1,101 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  --bg: #161815;
+  --panel: #22251f;
+  --inset: #1b1e19;
+  --line: #44483b;
+  --muted: #bbbbaa;
+  --text: #f3eddf;
+  --gold: #e4be83;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+.masthead {
+  min-height: 70px; padding: 12px clamp(16px, 5vw, 72px); display: flex;
+  justify-content: space-between; align-items: center; gap: 12px;
+  background: #1b1f19; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font: 600 clamp(17px, 3vw, 23px) Georgia, serif }
+.brand img { border-radius: 8px }
+#offline { color: var(--muted); font-size: .875rem; text-align: right }
+#offline.ready { color: #b6d59a }
+#offline.ready::before { content: '●'; margin-right: .5em; font-size: .75em }
+main { width: min(1240px, 100%); margin: auto; padding: 0 clamp(14px, 4vw, 50px) 25px }
+footer { text-align: center; color: var(--muted); font-size: .875rem; padding: 16px }
+.intro { padding: clamp(24px, 5vw, 52px) 0 25px }
+.eyebrow { color: var(--gold); text-transform: uppercase; letter-spacing: .14em; font-size: .875rem; margin: 0 0 6px }
+h1, h2, h3 { font-family: Georgia, serif; line-height: 1.15; margin: 0 }
+h1 { font-size: clamp(2rem, 6vw, 3.65rem); font-weight: 500; overflow-wrap: anywhere }
+h2 { font-size: 1.55rem; overflow-wrap: anywhere }
+h3 { font-size: 1.17rem }
+h4 { margin: 15px 0 5px }
+p { margin: .55rem 0 }
+.intro > p:last-child, .muted { color: var(--muted) }
+.setup-grid, .battle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: clamp(14px, 2.5vw, 24px); min-width: 0 }
+.row-title, .actions, .figure-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.row-title { justify-content: space-between; margin-bottom: 10px }
+.chip { color: var(--gold); border: 1px solid #6c604b; border-radius: 999px; padding: 3px 9px; font-size: .875rem; white-space: nowrap }
+.chip.validated { color: #b6d59a; border-color: #546048 }
+label { display: grid; gap: 4px; font-size: .875rem; margin-bottom: 9px; min-width: 0 }
+input, textarea, select, button { font: inherit; color: var(--text) }
+input:not([type=checkbox]), select, textarea {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--inset); font-size: 1rem;
+}
+textarea { resize: vertical }
+input::placeholder, textarea::placeholder { color: #a7a797 }
+input[type=checkbox] { accent-color: var(--gold); width: 19px; height: 19px }
+.check { display: flex; align-items: center; gap: 7px; min-height: 44px }
+button, .file-button {
+  background: #30342b; border: 1px solid #595c4f; border-radius: 7px; padding: 8px 12px; min-height: 44px;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin: 0; font-size: .875rem;
+}
+button:hover, .file-button:hover { border-color: var(--gold) }
+button:disabled { opacity: .48; cursor: default }
+button.primary { background: var(--gold); color: #201910; font-weight: 700; border-color: var(--gold) }
+button.quiet { background: transparent }
+.file-button { position: relative; overflow: hidden }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+:focus-visible, .file-button:focus-within { outline: 2px solid #f3d9ad; outline-offset: 3px }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px }
+.editor { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px }
+.editor > .actions, .unresolved { margin-top: 12px }
+.edit-row, .figure { background: var(--inset); border: 1px solid var(--line); padding: 11px; border-radius: 9px; margin: 8px 0 }
+.figure.out { border-color: #8e6054 }
+figure strong, .figure strong { overflow-wrap: anywhere }
+.figure-controls label:first-child { flex: 1; min-width: 120px }
+.unresolved { background: #332b20; padding: 10px; border-radius: 7px }
+.unresolved select { width: auto; max-width: 100% }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 }
+summary { color: var(--gold); cursor: pointer }
+.coverage, .kickoff, .export, .end { margin-top: 16px }
+.kickoff { display: flex; flex-wrap: wrap; gap: 12px; align-items: end }
+.kickoff label { flex: 1 1 200px; margin: 0 }
+.turnbar { position: sticky; top: 0; z-index: 1; padding: 14px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: #20241d }
+.turnbar h1 { font-size: clamp(1.35rem, 4vw, 2.25rem) }
+.stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 10px 0 }
+.stage span { text-align: center; background: #2b3026; border-radius: 4px; padding: 5px 2px; color: var(--muted); font-size: .875rem }
+.stage span[aria-current] { background: var(--gold); color: #211b13; font-weight: 700 }
+.phase-notes { margin: 14px 0 }
+.rule { color: #e7deca; border-left: 2px solid #92774f; padding: 4px 8px; overflow-wrap: anywhere }
+.gear { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere }
+.rout { margin-top: 12px; padding: 12px; border: 1px solid #68583d; border-radius: 7px }
+.rout label { max-width: 320px }
+a { color: var(--gold) }
+.group { padding-top: 10px; margin-top: 12px; border-top: 1px solid var(--line) }
+.group h3 .muted { font: .875rem system-ui, sans-serif }
+.export textarea { margin-top: 5px }
+.export .actions { margin: 10px 0 }
+.post-figure { margin: 8px 0; display: flex; gap: 8px; align-items: center; justify-content: space-between }
+.post-figure label, label:has([data-group-xp]) { max-width: 140px }
+#notice:not(:empty) { padding: 8px 12px; margin: 8px 0; color: var(--gold); background: #332b20; border-radius: 6px }
+@media (max-width: 700px) {
+  .setup-grid, .battle-grid { grid-template-columns: 1fr }
+  .turnbar { margin-inline: -8px; padding: 8px }
+  .turnbar .actions { gap: 4px }
+  .turnbar button { padding-inline: 5px; flex: 1 }
+}
