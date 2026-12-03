@@ -177,6 +177,18 @@ a { color: var(--gold) }
 .phase-cards .figure-controls label:first-child { flex: 0 1 190px }
 .phase-notes > summary { color: var(--phase-accent); font-weight: 600 }
 .phase-notes[open] > summary { margin-bottom: 10px }
+.phase-notes .rule-items > li { position: relative }
+.phase-notes .rule-items > li::marker { color: transparent }
+.phase-notes .rule-items > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1.05rem;
+  inset-block-start: .49em;
+  width: .68rem;
+  height: .52rem;
+  background: var(--phase-accent);
+  clip-path: polygon(0 0, 60% 0, 100% 50%, 60% 100%, 0 100%);
+}
 .allowance { color: var(--phase-accent); font-variant-numeric: tabular-nums }
 .briefing { white-space: pre-wrap }
 .step-dock {
