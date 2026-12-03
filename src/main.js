@@ -8,7 +8,7 @@ import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
-import { reminders, sources, movementSteps, shootingPriority, allAlone, recoverySteps, shootingSteps, combatSteps } from './rules.js';
+import { reminders, sources, movementSteps, shootingPriority, allAlone, recoverySteps, shootingSteps, combatSteps, specialRules } from './rules.js';
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
@@ -176,8 +176,21 @@ function note(text, url) {
 }
 
 function ruleItems(items) {
-  return items.map(({ label, text, source }) =>
-    `<li><strong>${escape(label)}</strong> — ${escape(text)} ${source ? ref(source) : ''}</li>`).join('');
+  return items.map(({ label, text, source, special }) => {
+    const rule = specialRules[special];
+    if (!rule) return `<li><strong>${escape(label)}</strong> — ${escape(text)} ${source ? ref(source) : ''}</li>`;
+    const id = `special-rule-${special}`;
+    const term = new RegExp(rule.name, 'i');
+    const withTrigger = value => escape(value).replace(term, match =>
+      `<button type="button" class="rule-term" popovertarget="${id}"><em>${match}</em></button>`);
+    const inLabel = term.test(label);
+    return `<li><strong>${inLabel ? withTrigger(label) : escape(label)}</strong> — ${inLabel ? escape(text) : withTrigger(text)}
+      ${ref(source)}
+      <div popover id="${id}" class="panel rule-popover" aria-label="${escape(rule.name)}">
+        <h3>${escape(rule.name)}</h3><p>${escape(rule.text)}</p>${ref(rule.source)}
+      </div>
+    </li>`;
+  }).join('');
 }
 
 function statBlock(group, faction, keys, saves = false) {

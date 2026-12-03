@@ -24,16 +24,16 @@ export const movementSteps = [
     { label: 'Peut-il charger ?', text: 'Le guerrier doit pouvoir se déplacer librement. Un guerrier déjà engagé, en fuite, à terre, sonné ou qui vient de se relever ne peut pas charger.', source: sources.injury },
     { label: 'Visibilité', text: 'Pour une charge ordinaire, il faut une ligne dégagée vers la cible. Si elle est hors de vue, non cachée et à 4″ ou moins, réussissez un test d’Initiative pour la détecter. En cas d’échec, le guerrier peut encore se déplacer normalement et tirer.', source: sources.movement + '#charge' },
     { label: 'Figurines cachées', text: 'Une figurine cachée peut déclarer une charge si elle remplit les conditions et se révèle en chargeant. Vous ne pouvez charger une cible cachée qu’une fois qu’elle est repérée. Un ennemi repère automatiquement une figurine cachée jusqu’à une distance égale à son Initiative en ps.', source: root + 'faqs#movement--hiding' },
-    { label: 'Déclarer en premier', text: 'Annoncez les charges et leurs cibles sans mesurer, avant tout autre déplacement. Vérifiez ensuite les charges imposées par la frénésie.', source: sources.movement + '#1-charge' },
-    { label: 'Peur et interception', text: 'Si le guerrier craint sa cible, testez son Commandement. En cas d’échec, il reste sur place. Un seul ennemi libre peut intercepter à 2″ ou moins du trajet.', source: sources.psychology + '#fear' },
+    { label: 'Déclarer en premier', special: 'frenzy', text: 'Annoncez les charges et leurs cibles sans mesurer, avant tout autre déplacement. Vérifiez ensuite les charges imposées par la frénésie.', source: sources.movement + '#1-charge' },
+    { label: 'Peur et interception', special: 'fear', text: 'Si le guerrier craint sa cible, testez son Commandement. En cas d’échec, il reste sur place. Un seul ennemi libre peut intercepter à 2″ ou moins du trajet.', source: sources.psychology + '#fear' },
     { label: 'Résoudre', text: 'Une charge permet jusqu’au double du Mouvement et suit le trajet le plus direct jusqu’au contact. Si la cible est hors de portée, avancez du Mouvement normal vers elle. Le guerrier ne tire pas ce tour.', source: sources.movement + '#charge' },
     { label: 'Escalader en chargeant', text: 'Vous pouvez escalader pendant une charge. Le guerrier doit commencer sa phase de Mouvement au contact de la paroi. La hauteur est limitée à son Mouvement normal, et la distance escaladée compte dans le trajet de charge. Réussissez un test d’Initiative pour poursuivre jusqu’à la cible. En cas d’échec en montée, le guerrier reste sur place. En descente, il tombe. Les animaux ne peuvent pas escalader. Les escaliers et les échelles se franchissent normalement.', source: root + 'faqs' },
     { label: 'Charge plongeante', text: 'Depuis un balcon ou un surplomb, visez un ennemi situé à 2″ ou moins du point de réception. Sautez de 6″ de haut au maximum et faites un test d’Initiative par tranche complète de 2″. Un échec entraîne une chute et arrête le mouvement. Si la charge réussit, le guerrier gagne +1 en Force et +1 pour toucher pendant la phase de corps à corps qui suit.', source: sources.movement + '#diving-charge' },
-    { label: 'Frapper en premier', text: 'Le chargeur bénéficie de « frappe en premier » au premier round de la mêlée, même s’il est intercepté. Si plusieurs combattants ont cette priorité, départagez-les à l’Initiative, puis au dé en cas d’égalité.', source: sources.combat + '#who-strikes-first' }
+    { label: 'Frapper en premier', special: 'firstStrike', text: 'Le chargeur bénéficie de frappe en premier au premier round de la mêlée, même s’il est intercepté. Si plusieurs combattants ont cette priorité, départagez-les à l’Initiative, puis au dé en cas d’égalité.', source: sources.combat + '#who-strikes-first' }
   ],
   [
     { label: 'Fuite', text: 'Appliquez le résultat du ralliement. Si le guerrier continue de fuir, déplacez-le de 2D6ps vers le bord le plus proche, en évitant les ennemis. S’il atteint le bord, retirez-le du combat.', source: sources.psychology + '#all-alone' },
-    { label: 'Stupidité', text: 'Après un échec au test de début de tour, lancez 1D6 si le guerrier est libre de tout corps à corps. Sur 1–3, il avance droit devant à demi-vitesse et s’arrête devant un obstacle ou à 1ps d’un ennemi rencontré. Sur 4–6, il reste sur place.', source: sources.psychology + '#stupidity' },
+    { label: 'Stupidité', special: 'stupidity', text: 'Après un échec au test de début de tour, lancez 1D6 si le guerrier est libre de tout corps à corps. Sur 1–3, il avance droit devant à demi-vitesse et s’arrête devant un obstacle ou à 1ps d’un ennemi rencontré. Sur 4–6, il reste sur place.', source: sources.psychology + '#stupidity' },
     { label: 'Effets spéciaux', text: 'Appliquez les déplacements imposés par la bande, la monture, un sort ou le scénario au moment indiqué par leur règle. Par exemple, certains résultats d’animosité se résolvent dès le début du tour.', source: sources.psychology + '#animosity' }
   ],
   [
@@ -93,3 +93,26 @@ export const combatSteps = [
     { label: 'Vérifier la fin de partie', text: 'Appliquez les conditions de fin du scénario. Si la bataille continue, passez à l’autre bande.' }
   ]
 ];
+
+export const specialRules = {
+  firstStrike: {
+    name: 'Frappe en premier',
+    text: 'Les figurines qui frappent en premier attaquent avant les autres. Si plusieurs y ont droit, départagez-les à l’Initiative décroissante, puis au dé en cas d’égalité. Les autres attaquent ensuite par ordre d’Initiative. Une figurine relevée à la récupération de ce tour frappe en dernier dans tous les cas.',
+    source: sources.combat + '#who-strikes-first'
+  },
+  frenzy: {
+    name: 'Frénésie',
+    text: 'Après les déclarations de charge, un guerrier frénétique doit charger si un ennemi est à portée. Au corps à corps, doublez sa caractéristique Attaques, puis ajoutez l’éventuelle attaque d’arme supplémentaire. Tant qu’un ennemi est à portée de charge, le guerrier ignore les autres effets de psychologie. S’il est mis à terre ou sonné, il perd la Frénésie pour le reste de la bataille.',
+    source: sources.psychology + '#frenzy'
+  },
+  fear: {
+    name: 'Peur',
+    text: 'Un guerrier qui veut charger un ennemi qu’il craint teste son Commandement. En cas d’échec, il reste sur place et sa charge est ratée. S’il est lui-même chargé par un ennemi qu’il craint, testez lorsque la charge est déclarée et à portée. En cas d’échec, le guerrier ne touche que sur des 6 durant ce round. Les créatures qui causent la Peur ignorent ces tests.',
+    source: sources.psychology + '#fear'
+  },
+  stupidity: {
+    name: 'Stupidité',
+    text: 'Au début de son tour, chaque guerrier sujet à la Stupidité teste son Commandement sur 2D6. En cas d’échec, il ne lance aucun sort et ne peut pas se battre au corps à corps jusqu’à son prochain tour. S’il est libre de tout combat, lancez 1D6. Sur 1–3, il avance droit devant à demi-vitesse, s’arrête devant un obstacle ou à 1ps d’un ennemi, peut tomber dans le vide et ne tire pas. Sur 4–6, il reste inactif.',
+    source: sources.psychology + '#stupidity'
+  }
+};

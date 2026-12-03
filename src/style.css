@@ -284,3 +284,17 @@ a { color: var(--gold) }
 .target-row label { margin: 0; flex: 0 1 155px }
 .target-actions { flex: 0 1 175px; min-width: 0 }
 .target-actions label + label { margin-top: .5rem }
+
+
+button.rule-term {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .15em;
+}
+button.rule-term:hover { color: var(--phase-accent) }
