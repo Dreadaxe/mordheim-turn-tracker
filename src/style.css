@@ -105,7 +105,7 @@ a { color: var(--gold) }
   .turnbar button { padding-inline: 5px; flex: 1 }
 }
 
-.movement-steps { padding-left: 1.6rem; margin-bottom: 0 }
+.movement-steps { margin-bottom: 0 }
 .movement-steps > li + li { margin-top: 1rem }
 .rule-items { padding-left: 1.15rem; margin-top: .4rem }
 .rule-items li + li { margin-top: .4rem }
@@ -177,8 +177,6 @@ a { color: var(--gold) }
 .phase-cards .figure-controls label:first-child { flex: 0 1 190px }
 .phase-notes > summary { color: var(--phase-accent); font-weight: 600 }
 .phase-notes[open] > summary { margin-bottom: 10px }
-.phase-notes .rout { margin-top: 0 }
-.movement-steps { padding-left: 0 }
 .allowance { color: var(--phase-accent); font-variant-numeric: tabular-nums }
 .briefing { white-space: pre-wrap }
 .step-dock {
