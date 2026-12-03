@@ -238,3 +238,15 @@ a { color: var(--gold) }
 .turn-tests { margin-bottom: 14px }
 .turn-tests .rule { margin-top: .75rem }
 .turn-tests ul { margin-block: .35rem; padding-left: 1.25rem }
+
+.movement-batch { margin: 4px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel) }
+.movement-batch > summary { padding: 1px 9px; color: var(--text) }
+.movement-batch > summary::-webkit-details-marker { display: none }
+.movement-batch .batch-action { color: var(--muted); font-size: .82rem }
+.movement-batch[open] > summary { border-bottom: 1px solid var(--line) }
+.movement-members { padding: 0 7px }
+@media (pointer: fine) {
+  .movement-batch > summary { min-height: 34px }
+}
+.tone-1 details.phase-notes:not([open]) { padding-block: 0 }
+.tone-1 details.phase-notes:not([open]) > summary { min-height: 44px; align-content: center }
