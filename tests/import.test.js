@@ -1,3 +1,4 @@
+import { rangedWeapon, shotThresholds } from '../src/weapons.js';
 import { groupTurnTests } from "../src/turn-tests.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,4 +100,12 @@ test('les tests de tour dépendent de la bande, du profil et des exceptions sais
   const roster = parseRoster(example('cavalcade.json'));
   roster.groups[0].turnTests = ['stupidity'];
   assert.deepEqual(parseRoster(JSON.stringify(roster)).groups[0].turnTests, ['stupidity']);
+});
+
+test('seuils de tir intègrent la CT, la portée et les exceptions de l’arme', () => {
+  assert.deepEqual(shotThresholds(rangedWeapon('paire de pistolets de duel'), 4), { split: 5, short: 2, long: 3 });
+  assert.deepEqual(shotThresholds(rangedWeapon('arc'), 4), { split: 12, short: 3, long: 4 });
+  assert.deepEqual(shotThresholds(rangedWeapon('couteaux de jet'), 4), { split: 3, short: 3, long: 3 });
+  assert.equal(shotThresholds(rangedWeapon('tromblon'), 4), null);
+  assert.equal(shotThresholds(rangedWeapon('arc'), undefined), null);
 });
