@@ -160,6 +160,9 @@ const frenchScenarios = new Map([
   ["/docs/campaigns/scenarios/mordheim-rulebook/hidden-treasure", ["Chasse au trésor", "chasse-au-tresor"]],
   ["/docs/campaigns/scenarios/mordheim-rulebook/occupy", ["Occupation", "occupation"]],
   ["/docs/campaigns/scenarios/mordheim-rulebook/surprise-attack", ["Attaque surprise", "attaque-surprise"]],
+  // La Grande Librairie fusionne ces versions de Chaos dans les Rues avec celles du livre.
+  ["/docs/campaigns/scenarios/town-cryer/treasure-hunt-tc5", ["Prospection", "prospection"]],
+  ["/docs/campaigns/scenarios/town-cryer/street-brawl-tc5", ["Escarmouche", "escarmouche"]],
   ["/docs/campaigns/scenarios/town-cryer/lost-prince-tc5", ["Le petit prince", "petit-prince-le"]],
   ["/docs/campaigns/scenarios/town-cryer/wizards-mansion-tc5", ["Le manoir du sorcier", "manoir-du-sorcier-le"]],
   ["/docs/campaigns/scenarios/town-cryer/pool-tc5", ["Le Bassin", "bassin-le"]],
