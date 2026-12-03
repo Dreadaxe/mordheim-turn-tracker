@@ -207,6 +207,37 @@ function phaseFigures(team, step, substep, turn) {
   });
 }
 
+function remainingMovement(entries, battle, side) {
+  const turn = Math.floor(battle.step / 4);
+  const faction = battle.teams[side].faction;
+  const batches = new Map();
+  for (const entry of entries) {
+    const { group, figure } = entry;
+    const key = `${group.id}:${figure.state}:${figure.stoodAt === turn}`;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(entry);
+  }
+
+  return Array.from(batches, ([key, members]) => {
+    const { group, figure } = members[0];
+    const rows = members.map(entry => figureCard(entry, battle, side, true)).join('');
+    if (members.length === 1) return rows;
+    const mounted = hasCauchemar(group, faction);
+    const stats = groupStats(group, faction);
+    const ran = members.filter(({ figure }) => figure.ranAt === turn).length;
+    return `<details class="movement-batch" data-move-batch="${key}">
+      <summary class="movement-row">
+        <strong title="${escape(group.name)}"><span>${escape(group.name)}</span><span class="movement-member"> ×${members.length}</span></strong>
+        <span class="movement-stat" title="Mouvement">M ${escape(mounted ? 8 : stats.M ?? '—')}</span>
+        <span class="movement-stat" title="Initiative">I ${escape(stats.I ?? '—')}</span>
+        <span class="allowance">${escape(movementAllowance(figure, battle, stats.M, mounted))}</span>
+        <span class="movement-action batch-action">${ran ? `${ran} couru` : 'Détail'}</span>
+      </summary>
+      <div class="movement-members">${rows}</div>
+    </details>`;
+  }).join('');
+}
+
 function phaseCards(battle, active, step) {
   const sides = step === 3 ? [active, 1 - active] : [active];
   const empty = ['Aucun guerrier en fuite, à terre ou sonné.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
@@ -215,7 +246,8 @@ function phaseCards(battle, active, step) {
     const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Récupération des guerriers', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
       ${step === 3 ? `<p class="muted">${entries.length} en mêlée</p>` : ''}
-      ${entries.length ? entries.map(entry => figureCard(entry, battle, side, true)).join('') : `<p>${empty[step]}</p>`}
+      ${!entries.length ? `<p>${empty[step]}</p>` : step === 1 && turnStage(battle) === 2 ?
+        remainingMovement(entries, battle, side) : entries.map(entry => figureCard(entry, battle, side, true)).join('')}
     </article>`;
   }).join('')}</div>`;
 }
@@ -253,6 +285,11 @@ function movementRow(group, figure, battle, side, faction, mounted, relevant) {
   </div>`;
 }
 
+function hasCauchemar(group, faction) {
+  return /cavalcade/i.test(faction) && /aristocra/i.test(group.profile) &&
+    group.equipment.some(item => /^(?:cauchemar|nightmare)(?:\s*\((?:cauchemar|nightmare)\))?$/i.test(item.trim()));
+}
+
 function figureCard(entry, battle, side, contextual = false) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
@@ -261,10 +298,7 @@ function figureCard(entry, battle, side, contextual = false) {
   const conditions = new Set([figure.state]);
   if (/reikland/i.test(battle.teams[side].faction) && /tireur|marksman|marksmen/i.test(group.profile)) conditions.add('reikland');
   if (figure.recoveredAt === Math.floor(battle.step / 4)) conditions.delete('down');
-  if (/cavalcade/i.test(battle.teams[side].faction) && /aristocra/i.test(group.profile) &&
-      group.equipment.some(item => /^(?:cauchemar|nightmare)(?:\s*\((?:cauchemar|nightmare)\))?$/i.test(item.trim()))) {
-    conditions.add('mountedAristocrat');
-  }
+  if (hasCauchemar(group, faction)) conditions.add('mountedAristocrat');
   if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
     contextual && figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
@@ -405,6 +439,8 @@ function post(battle) {
 }
 
 function render() {
+  const openMoveBatches = new Set([...app.querySelectorAll('.movement-batch[open]')]
+    .map(element => element.dataset.moveBatch));
   const y = window.scrollY;
   const openRosterStep = app.querySelector('.battle-roster[open]')?.dataset.step;
   const openRulesStep = app.querySelector('details.phase-notes[open]')?.dataset.position;
@@ -414,6 +450,9 @@ function render() {
   if (roster && roster.dataset.step === openRosterStep) roster.open = true;
   const rules = app.querySelector('details.phase-notes');
   if (rules && rules.dataset.position === openRulesStep) rules.open = true;
+  for (const batch of app.querySelectorAll('.movement-batch')) {
+    if (openMoveBatches.has(batch.dataset.moveBatch)) batch.open = true;
+  }
   window.scrollTo(0, y);
 }
 

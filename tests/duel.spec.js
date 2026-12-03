@@ -91,7 +91,15 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.movement-steps')).toContainText('avant de déplacer les chargeurs');
     await expect(page.locator('.movement-steps')).toContainText('Déclarez ci-dessous la course');
     await expect(page.locator('.movement-steps')).toContainText('Se cacher');
+    const batch = page.locator('.movement-batch');
+    await expect(batch).toHaveCount(1);
+    await expect(batch.locator('summary')).toContainText('Les Masques de Cendre ×3');
+    await expect(batch.locator('summary')).toContainText('Marche 4″ · Course 8″');
+    await expect(batch.locator('.movement-members')).toBeHidden();
+    await batch.locator('summary').click();
     await page.locator('.phase-cards [data-figure="0-1-0"]').getByLabel('A couru ce tour').check();
+    await expect(batch.locator('summary')).toContainText('1 couru');
+    await expect(batch.locator('.movement-members')).toBeVisible();
     await next();
     await page.getByText('Résumé des règles').click();
     const priority = page.locator('.shooting-priority');
