@@ -130,8 +130,18 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(aristocrat.locator('.weapon-profile')).toContainText('paire de pistolets de duel');
     await expect(aristocrat.locator('.weapon-profile')).toContainText('Portée 10″ · Force 4');
     const thresholds = aristocrat.locator('.shot-thresholds');
-    await expect(thresholds.locator('dt')).toHaveText(['Courte · jusqu’à 5ps', 'Longue · plus de 5ps, jusqu’à 10ps']);
+    await expect(thresholds.locator('dt')).toHaveText(['Courte (0-5ps)', 'Longue (6-10ps)']);
     await expect(thresholds.locator('dd')).toHaveText(['2+', '3+']);
+    await expect(aristocrat.locator('.weapon-profile > p').last()).toContainText('Sauvegarde −2');
+    await expect(aristocrat.locator('.weapon-profile > p + .shot-thresholds')).toBeVisible();
+    await thresholds.getByRole('button', { name: '3+', exact: true }).click();
+    const shotHelp = aristocrat.locator('[popover]:popover-open');
+    await expect(shotHelp).toContainText('CT 4 donne un seuil de base de 3+');
+    await expect(shotHelp).toContainText('Bonus de l’arme de +1');
+    await expect(shotHelp).toContainText('Malus de −1');
+    await expect(shotHelp).toContainText('dépasse 5ps');
+    await page.keyboard.press('Escape');
+    await expect(shotHelp).toHaveCount(0);
 
     await expect(shootingCards.locator('[data-side="1"]')).toHaveCount(0);
     await expect(shootingCards.locator('[data-figure="0-1-0"]')).toHaveCount(0);
