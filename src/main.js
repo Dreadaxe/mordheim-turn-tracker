@@ -182,10 +182,10 @@ function phaseFigures(team, step, substep, turn) {
     if (step === 0) return ['down', 'stunned', 'fleeing'].includes(figure.state);
     if (step === 1) {
       if (substep === 1) return figure.state === 'fleeing';
-      if (substep === 0) return !figure.engaged && figure.state === 'ready' && figure.stoodAt !== turn;
-      return !figure.engaged && ['ready', 'down'].includes(figure.state);
+      if (substep === 0) return figure.chargeAt === turn || (!figure.engaged && figure.state === 'ready' && figure.stoodAt !== turn);
+      return !figure.engaged && figure.chargeAt !== turn && ['ready', 'down'].includes(figure.state);
     }
-    return figure.state === 'ready' && !figure.engaged && figure.ranAt !== turn && weapons.length > 0;
+    return figure.state === 'ready' && !figure.engaged && figure.ranAt !== turn && figure.chargeAt !== turn && weapons.length > 0;
   });
 }
 
@@ -212,6 +212,52 @@ function movementAllowance(figure, battle, move, mounted) {
   return `<p class="allowance">${substep === 0 ? `Charge · jusqu’à ${move * 2}″` : `Marche ${move}″ · Course ${move * 2}″ si autorisée`}</p>`;
 }
 
+function chargeForm(figure, battle, side) {
+  const turn = Math.floor(battle.step / 4);
+  if (figure.chargeAt === turn) {
+    const target = figures(battle.teams[1 - side]).find(entry => entry.figure.id === figure.chargeTarget);
+    return `<p class="decision-result">${target ? `Charge réussie · ${escape(target.figure.name)}` : 'Charge ratée · avance normale'} </p>`;
+  }
+  const available = figures(battle.teams[1 - side]).filter(entry => entry.figure.state !== 'out');
+  return `<details class="charge-control"><summary>Consigner une charge</summary><form class="charge-form" data-charge>
+    <label>Cible de charge <select name="target">${options({
+      '': 'Choisir une cible', ...Object.fromEntries(available.map(({ figure }) => [figure.id, figure.name]))
+    }, '')}</select></label>
+    <div class="actions"><button type="submit" value="success" ${available.length ? '' : 'disabled'}>Charge réussie</button>
+    <button type="submit" value="failed">Charge ratée</button></div>
+  </form></details>`;
+}
+
+function stateControls(figure) {
+  return `<div class="figure-controls"><label>État <select data-state>${options(states, figure.state)}</select></label>
+    <label class="check"><input data-engaged type="checkbox" ${figure.engaged ? 'checked' : ''} ${figure.state === 'out' ? 'disabled' : ''}> Engagé</label></div>`;
+}
+
+function latestLoss(battle, figure) {
+  return battle.events.findLast(event => event.type === 'out' && event.target === figure.id && !event.cancelled);
+}
+
+function lossAttribution(battle, side, event) {
+  const opponents = figures(battle.teams[1 - side]).map(({ figure }) => [figure.id, figure.name]);
+  return `<label>Mis hors de combat par <select data-attribution>${options({
+    '': 'Inconnu', ...Object.fromEntries(opponents)
+  }, event.by ?? '')}</select></label>`;
+}
+
+function shootingTargets(battle, side) {
+  const team = battle.teams[side];
+  const targets = figures(team).map(entry => ({ ...entry, loss: latestLoss(battle, entry.figure) }))
+    .filter(({ figure, loss }) => !figure.engaged && (figure.state !== 'out' || loss?.step === battle.step));
+  return `<details class="panel shot-targets" data-position="${battle.step}">
+    <summary>Consigner un résultat de tir · ${escape(team.name)}</summary>
+    ${targets.length ? targets.map(({ figure, group, loss }) => `<article class="target-row" data-figure="${figure.id}" data-side="${side}">
+      <div><strong>${escape(figure.name)}</strong>${statBlock(group, team.faction, ['E', 'PV'])}</div>
+      <div class="target-actions"><label>État <select data-state>${options(states, figure.state)}</select></label>
+      ${loss && figure.state === 'out' ? lossAttribution(battle, side, loss) : ''}</div>
+    </article>`).join('') : '<p>Aucune cible disponible à consigner.</p>'}
+  </details>`;
+}
+
 function figureCard(entry, battle, side, contextual = false) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
@@ -227,21 +273,24 @@ function figureCard(entry, battle, side, contextual = false) {
   if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
     contextual && figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
-  const targetEvent = [...battle.events].reverse().find(event => event.type === 'out' && event.target === figure.id && !event.cancelled);
-  const opponents = figures(battle.teams[1 - side]).map(({ figure: enemy }) => [enemy.id, enemy.name]);
+  const targetEvent = latestLoss(battle, figure);
   return `<div class="figure ${figure.state === 'out' ? 'out' : ''}" data-figure="${figure.id}" data-side="${side}">
-    <div class="row-title"><strong>${escape(figure.name)}</strong>${figure.engaged ? '<span class="chip">Engagé</span>' : ''}</div>
-    ${contextual ? `<p class="gear">${escape(group.profile)}</p>${statBlock(group, faction, phaseStats[currentPhase])}` : ''}
-    ${contextual && currentPhase === 1 ? movementAllowance(figure, battle, groupStats(group, faction).M, conditions.has('mountedAristocrat')) : ''}
+    <div class="figure-heading">
+      <div><strong>${escape(figure.name)}</strong>
+        ${contextual ? `<small>${escape(group.profile)}</small>` : ''}</div>
+      ${contextual ? statBlock(group, faction, phaseStats[currentPhase]) : ''}
+      ${figure.state !== 'ready' ? `<span class="chip">${states[figure.state]}</span>` : ''}
+    </div>
+    ${contextual && currentPhase === 1 && (turnStage(battle) !== 0 || figure.chargeAt !== Math.floor(battle.step / 4)) ? movementAllowance(figure, battle, groupStats(group, faction).M, conditions.has('mountedAristocrat')) : ''}
+    ${contextual && currentPhase === 1 && turnStage(battle) === 0 ? chargeForm(figure, battle, side) : ''}
     ${contextual && currentPhase === 1 && turnStage(battle) === 2 && figure.state === 'ready' && !conditions.has('mountedAristocrat') &&
       figure.stoodAt !== Math.floor(battle.step / 4) ? `<label class="check"><input type="checkbox" data-ran
         ${figure.ranAt === Math.floor(battle.step / 4) ? 'checked' : ''}> A couru ce tour</label>` : ''}
-    <div class="figure-controls"><label>État <select data-state>${options(states, figure.state)}</select></label>
-    <label class="check"><input data-engaged type="checkbox" ${figure.engaged ? 'checked' : ''} ${figure.state === 'out' ? 'disabled' : ''}> Engagé</label></div>
+    ${!contextual || currentPhase === 3 ? stateControls(figure) : ''}
     ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
-    ${targetEvent && figure.state === 'out' ? `<label>Mis hors de combat par <select data-attribution>${options({ '': 'Inconnu', ...Object.fromEntries(opponents) }, targetEvent.by ?? '')}</select></label>` : ''}
+    ${targetEvent && figure.state === 'out' ? lossAttribution(battle, side, targetEvent) : ''}
     ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction).F) : ''}
     ${contextual && currentPhase === 3 ? `<p class="gear"><strong>Équipement de mêlée</strong> · ${escape(group.equipment.filter(item =>
       !rangedWeapon(item) || /pistol/i.test(item)).join(' · ') || 'Aucun renseigné')}</p>` : ''}
@@ -299,6 +348,7 @@ function play(battle) {
       ${ref(sources.psychology)}</div>` : ''}
     ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
   </${showRout ? 'section' : 'details'}>
+  ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
   <details class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
     <div class="battle-grid">${[active, 1 - active].map(side => {
@@ -344,12 +394,15 @@ function render() {
   const y = window.scrollY;
   const openRosterStep = app.querySelector('.battle-roster[open]')?.dataset.step;
   const openRulesStep = app.querySelector('details.phase-notes[open]')?.dataset.position;
+  const openTargets = app.querySelector('.shot-targets[open]')?.dataset.position;
   app.innerHTML = '<div id="notice" role="status">' + escape(message) + '</div>' +
     (data.battle ? (data.battle.finished ? post(data.battle) : play(data.battle)) : setup());
   const roster = app.querySelector('.battle-roster');
   if (roster && roster.dataset.step === openRosterStep) roster.open = true;
   const rules = app.querySelector('details.phase-notes');
   if (rules && rules.dataset.position === openRulesStep) rules.open = true;
+  const targets = app.querySelector('.shot-targets');
+  if (targets && targets.dataset.position === openTargets) targets.open = true;
   window.scrollTo(0, y);
 }
 
@@ -444,6 +497,38 @@ function invalidate(slot, target) {
   document.querySelector('[data-action=setup-next]').disabled = true;
 }
 
+app.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.matches('[data-charge]')) return;
+  event.preventDefault();
+  const battle = data.battle;
+  const { figure, side } = context(form);
+  const turn = Math.floor(battle.step / 4);
+  if (!figure || figure.chargeAt === turn || phase(battle) !== 1 || turnStage(battle) !== 0 ||
+      side !== activeIndex(battle) || figure.engaged || figure.state !== 'ready' || figure.stoodAt === turn) return;
+  const success = event.submitter?.value === 'success';
+  const targetId = form.elements.target.value;
+  const opponent = figures(battle.teams[1 - side]).find(({ figure }) => figure.id === targetId)?.figure;
+  if (success && (!opponent || opponent.state === 'out')) {
+    message = 'Choisissez la figurine contactée.';
+    save();
+    return;
+  }
+  commit(current => {
+    figure.chargeAt = turn;
+    figure.chargeTarget = success ? opponent.id : null;
+    if (success) {
+      figure.engaged = true;
+      opponent.engaged = true;
+    }
+    current.events.push({ ...eventBase(current), type: 'charge', by: figure.id,
+      target: opponent?.id ?? null, outcome: success ? 'réussie' : 'ratée' });
+  });
+  message = '';
+  save();
+  render();
+});
+
 app.addEventListener('change', async ({ target }) => {
   const { slot, figure } = context(target);
   const battle = data.battle;
@@ -464,7 +549,7 @@ app.addEventListener('change', async ({ target }) => {
       if (target.matches('[data-engaged]')) figure.engaged = target.checked;
       if (target.matches('[data-ran]')) figure.ranAt = target.checked ? Math.floor(current.step / 4) : null;
       if (target.matches('[data-attribution]')) {
-        const event = [...current.events].reverse().find(e => e.type === 'out' && e.target === figure.id && !e.cancelled);
+        const event = latestLoss(current, figure);
         event.by = target.value || null;
       }
     });

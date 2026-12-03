@@ -188,3 +188,22 @@ a { color: var(--gold) }
   .stage { gap: 4px }
   .stage li { font-size: .81rem; overflow-wrap: anywhere }
 }
+
+.figure-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap }
+.figure-heading strong { display: block }
+.figure-heading small { display: block; color: var(--muted); font-size: .875rem }
+.figure-heading .profile-stats { margin: 0 }
+.phase-cards > .team > h2 { font-size: 1.15rem; color: var(--phase-accent); margin-bottom: .65rem }
+.phase-cards .figure { border-radius: 6px }
+.phase-cards .figure-controls { margin-top: .5rem }
+.charge-control { margin-top: .45rem }
+.charge-control summary, .shot-targets summary { font-weight: 600 }
+.charge-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: end; margin-top: .5rem }
+.charge-form label { margin: 0; flex: 1 1 200px }
+.decision-result { color: var(--phase-accent) }
+.shot-targets { margin-top: 16px }
+.target-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0 }
+.target-row + .target-row { border-top: 1px solid var(--line) }
+.target-row label { margin: 0; flex: 0 1 155px }
+.target-actions { flex: 0 1 175px; min-width: 0 }
+.target-actions label + label { margin-top: .5rem }

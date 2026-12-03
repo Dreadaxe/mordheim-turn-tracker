@@ -53,6 +53,10 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge · jusqu’à 8″');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
+    const failed = page.locator('.phase-cards [data-figure="0-1-1"]');
+    await failed.getByText('Consigner une charge').click();
+    await failed.getByRole('button', { name: 'Charge ratée' }).click();
+    await expect(failed).toContainText('Charge ratée · avance normale');
     await click(page, 'Étape suivante');
     await expect(page.getByRole('heading', { name: 'Mouvements obligatoires' })).toBeVisible();
     await page.getByText('Règles de cette étape').click();
@@ -76,6 +80,16 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(aristocrat.locator('.weapon-profile')).toContainText('Portée 10″ · Force 4');
     await expect(shootingCards.locator('[data-side="1"]')).toHaveCount(0);
     await expect(shootingCards.locator('[data-figure="0-1-0"]')).toHaveCount(0);
+    await expect(shootingCards.locator('[data-figure="0-1-1"]')).toHaveCount(0);
+    const targets = page.locator('.shot-targets');
+    await targets.getByText('Consigner un résultat de tir', { exact: false }).click();
+    const target = targets.locator('[data-figure="1-1-0"]');
+    await target.getByLabel('État').selectOption('out');
+    await target.getByLabel('Mis hors de combat par').selectOption('0-0-0');
+    await expect(target.getByLabel('Mis hors de combat par')).toHaveValue('0-0-0');
+    await click(page, 'Annuler la saisie');
+    await click(page, 'Annuler la saisie');
+    await expect(target.getByLabel('État')).toHaveValue('ready');
     await next();
     await nextPhase(page, 'Passer à l’autre bande');
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
@@ -173,10 +187,22 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     const shooters = page.locator('.phase-cards');
     await expect(shooters.locator('[data-figure]')).toHaveCount(1);
     const fighter = shooters.locator('[data-figure="0-0-0"]');
-    await fighter.getByLabel('Engagé').click();
+    const roster = page.locator('.battle-roster');
+    await roster.getByText('Toutes les figurines et leurs états').click();
+    await roster.locator('[data-figure="0-0-0"]').getByLabel('Engagé').check();
     await expect(shooters.getByText('Aucun tireur disponible', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Annuler la saisie' }).click();
     await expect(fighter.locator('.weapon-profile')).toBeVisible();
+    for (let i = 0; i < 3; i++) await click(page, 'Précédent');
+    const charger = page.locator('.phase-cards [data-figure="0-0-0"]');
+    await charger.getByText('Consigner une charge').click();
+    await charger.getByLabel('Cible de charge').selectOption('1-0-0');
+    await charger.getByRole('button', { name: 'Charge réussie' }).click();
+    await expect(charger).toContainText('Charge réussie · Otto le Borgne');
+    await nextPhase(page);
+    await nextPhase(page);
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toBeVisible();
+    await expect(page.locator('.phase-cards [data-figure="1-0-0"]')).toBeVisible();
   } finally {
     await browser.close();
   }
