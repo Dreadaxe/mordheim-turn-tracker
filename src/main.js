@@ -359,6 +359,7 @@ function movementRow(group, figure, battle, side, faction, mounted, relevant) {
   const stats = groupStats(group, faction);
   const charged = figure.chargeAt === turn && step === 0;
   const charge = step === 0 ? chargeForm(figure, battle, side) : '';
+  const allowance = movementAllowance(figure, battle, stats.M, mounted);
   const details = charge + relevant.map(rule => note(rule.text, rule.source)).join('');
   const canRun = step === 2 && figure.state === 'ready' && !mounted && figure.stoodAt !== turn;
   const detailId = `movement-${figure.id}`;
@@ -368,11 +369,13 @@ function movementRow(group, figure, battle, side, faction, mounted, relevant) {
       <strong title="${escape(`${figure.name} · ${group.profile}`)}"><span>${escape(member ? figure.name.slice(0, member.index) : figure.name)}</span>${member ? `<span class="movement-member"> · ${escape(member[1])}</span>` : ''}</strong>
       <span class="movement-stat" title="Mouvement">M ${escape(mounted ? 8 : stats.M ?? '—')}</span>
       <span class="movement-stat" title="Initiative">I ${escape(stats.I ?? '—')}</span>
-      <span class="allowance">${charged ? (figure.chargeIntercepted ? 'Interceptée' : figure.chargeTarget ? 'Charge réussie' : 'Charge ratée') : escape(movementAllowance(figure, battle, stats.M, mounted))}</span>
+      ${charge && !charged ? button(allowance === '—' ? 'Charge' : allowance, 'movement-details',
+        `class="allowance charge-trigger" aria-expanded="false" aria-controls="${detailId}"`) :
+        `<span class="allowance">${charged ? (figure.chargeIntercepted ? 'Interceptée' : figure.chargeTarget ? 'Charge réussie' : 'Charge ratée') : escape(allowance)}</span>`}
       <div class="movement-action">${canRun ? `<label class="check"><input type="checkbox" data-ran aria-label="A couru ce tour"
         ${figure.ranAt === turn ? 'checked' : ''}> Couru</label>` : ''}
-      ${details ? button(charge && !charged ? 'Charge' : 'Détails', 'movement-details',
-        `aria-expanded="false" aria-controls="${detailId}"${charge && !charged ? ' aria-label="Consigner une charge"' : ''}`) : ''}</div>
+      ${details && (!charge || charged) ? button('Détails', 'movement-details',
+        `aria-expanded="false" aria-controls="${detailId}"`) : ''}</div>
     </div>
     ${details ? `<div id="${detailId}" class="movement-detail" hidden>${details}</div>` : ''}
   </div>`;
