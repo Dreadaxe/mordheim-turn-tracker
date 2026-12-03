@@ -67,17 +67,22 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
 
     await next();
     await expect(page.getByRole('heading', { name: 'Déclarer les charges' })).toBeVisible();
-    await expect(page.getByText('détecter une cible hors de vue', { exact: false })).toBeVisible();
     const rows = page.locator('.movement-row');
     const first = await rows.first().boundingBox();
     const last = await rows.last().boundingBox();
     expect(first.height).toBeLessThan(62);
     expect(last.height).toBe(first.height);
-    const rulesBox = await page.locator('.phase-notes').boundingBox();
+    const stageRules = page.locator('.phase-notes');
+    await expect(stageRules.locator('ul')).toBeHidden();
+    const rulesBox = await stageRules.boundingBox();
     expect(rulesBox.y).toBeLessThan(first.y);
-    await page.getByText('Résumé des règles').click();
+    await page.getByText('Règles de cette étape').click();
     const chargeRules = page.locator('.movement-steps');
     await expect(chargeRules).toContainText('Figurines cachées');
+    await expect(chargeRules.locator('li strong')).toHaveText([
+      'Peut-il charger ?', 'Visibilité', 'Figurines cachées', 'Déclarer en premier',
+      'Peur et interception', 'Résoudre', 'Charge plongeante', 'Frapper en premier'
+    ]);
     await expect(chargeRules).toContainText('+1 en Force et +1 pour toucher');
     await expect(chargeRules).toContainText('Frapper en premier');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -85,12 +90,11 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
     await click(page, 'Étape suivante');
     await expect(page.getByRole('heading', { name: 'Mouvements obligatoires' })).toBeVisible();
-    await page.getByText('Résumé des règles').click();
+    await page.getByText('Règles de cette étape').click();
     await expect(page.locator('.movement-steps')).toContainText('Stupidité');
     await click(page, 'Étape suivante');
     await expect(page.getByRole('heading', { name: 'Déplacements restants', exact: true }).first()).toBeVisible();
-    await expect(page.getByText('tests d’escalade et de saut', { exact: false })).toBeVisible();
-    await page.getByText('Résumé des règles').click();
+    await page.getByText('Règles de cette étape').click();
     await expect(page.locator('.movement-steps')).toContainText('avant de déplacer les chargeurs');
     await expect(page.locator('.movement-steps')).toContainText('Déclarez ci-dessous la course');
     await expect(page.locator('.movement-steps')).toContainText('Se cacher');
@@ -104,7 +108,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(batch.locator('summary')).toContainText('1 couru');
     await expect(batch.locator('.movement-members')).toBeVisible();
     await next();
-    await page.getByText('Résumé des règles').click();
+    await page.getByText('Règles de cette étape').click();
     const priority = page.locator('.shooting-priority');
     await expect(priority.getByRole('heading', { name: 'Priorité des cibles' })).toBeVisible();
     await expect(priority.locator('li strong')).toHaveText([
@@ -184,7 +188,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
     await expect(page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 en mêlée')).toBeVisible();
     await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
-    await page.getByText('Résumé des règles').click();
+    await page.getByText('Règles de cette étape').click();
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
 
     await nextPhase(page, 'Passer à l’autre bande');
@@ -193,6 +197,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(markers).toHaveCount(2);
     await expect(markers.last()).toHaveClass('turn-marker current');
     await expect(page.getByText('Test de déroute requis')).toBeVisible();
+    await expect(page.locator('.phase-notes ul')).toBeHidden();
     await expect(page.getByText('1 perte(s) comptée(s) / 4 participants comptés', { exact: false })).toBeVisible();
     await click(page, 'Étape suivante');
     await expect(page.locator('#notice')).toContainText('Confirmez le résultat');

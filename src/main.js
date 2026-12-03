@@ -8,7 +8,7 @@ import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
-import { reminders, sources, movementSteps, shootingPriority, allAlone } from './rules.js';
+import { reminders, sources, movementSteps, shootingPriority, allAlone, recoverySteps, shootingSteps, combatSteps } from './rules.js';
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
@@ -173,7 +173,7 @@ function note(text, url) {
 
 function ruleItems(items) {
   return items.map(({ label, text, source }) =>
-    `<li><strong>${escape(label)}</strong> — ${escape(text)} ${ref(source)}</li>`).join('');
+    `<li><strong>${escape(label)}</strong> — ${escape(text)} ${source ? ref(source) : ''}</li>`).join('');
 }
 
 function statBlock(group, faction, keys, saves = false) {
@@ -456,28 +456,25 @@ function play(battle) {
   </section>
   <div class="battle-content">
   <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
-  <${showRout ? 'section' : 'details'} class="panel phase-notes" data-position="${battle.step}-${substep}" ${(!showRout && step === 0) || step === 2 && phaseFigures(team, step, substep, Math.floor(battle.step / 4)).length === 0 ? 'open' : ''}>
-    ${showRout ? '' : '<summary>Résumé des règles</summary>'}
-    ${reminders.filter(rule => rule.phase === step && rule.condition === 'always' && (rule.substep == null || rule.substep === substep) && !summary).map(rule => note(rule.text, rule.source)).join('')}
-    ${step === 1 ? `<section class="movement-steps">
-      <h3>${escape(movementSteps[substep].title)}</h3>
-      <ul class="rule-items">${ruleItems(movementSteps[substep].items)}</ul>
-    </section>` : ''}
-    ${step === 2 ? `<section class="shooting-priority">
-      <h3>Priorité des cibles</h3>
-      <ul class="rule-items">${ruleItems(shootingPriority)}</ul>
-    </section>` : ''}
-    ${showRout ? `<div class="rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
+  <details class="panel phase-notes" data-position="${battle.step}-${substep}">
+    <summary>Règles de cette étape</summary>
+    ${step === 0 ? `<ul class="rule-items">${ruleItems(recoverySteps[substep])}</ul>` : ''}
+    ${step === 1 ? `<ul class="rule-items movement-steps">${ruleItems(movementSteps[substep])}</ul>` : ''}
+    ${step === 2 ? `<ul class="rule-items">
+      ${ruleItems(shootingSteps.slice(0, 1))}
+      <li class="shooting-priority"><h3>Priorité des cibles</h3>
+        <ul class="rule-items">${ruleItems(shootingPriority)}</ul>
+      </li>
+      ${ruleItems(shootingSteps.slice(1))}
+    </ul>` : ''}
+    ${step === 3 ? `<ul class="rule-items">${ruleItems(combatSteps[substep])}</ul>` : ''}
+  </details>
+    ${showRout ? `<section class="panel rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
       <p>${check.losses} perte(s) comptée(s) / ${check.initial} participants comptés au départ. Seuil de 25 % à partir de ${check.threshold} perte(s). ${check.excluded ? `${check.excluded} perte(s) exclue(s) par les listes. ` : ''}${check.excludedParticipants ? `${check.excludedParticipants} participant(s) hors calcul. ` : ''}Même les bandes immunisées à la psychologie testent.</p>
       ${check.losses >= check.threshold || routEvent ? `<p>Lancez 2D6 sous le Commandement du chef. S’il est sonné ou hors de combat, utilisez le meilleur Commandement restant parmi les figurines restantes, hors figurines sonnées ou hors de combat. Le Commandement des francs-tireurs ne sert pas au test. ${ref(sources.hired)}</p>
       <label>Résultat de déroute <select data-rout>${options({ '': 'À confirmer', réussie: 'Réussie', échouée: 'Échouée', volontaire: 'Volontaire' }, routEvent?.outcome ?? '')}</select></label>` : ''}
-      ${ref(sources.psychology)}</div>` : ''}
-    ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
-  </${showRout ? 'section' : 'details'}>
+      ${ref(sources.psychology)}</section>` : ''}
   ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
-  ${step === 1 && substep === 0 ? note('I = Initiative. Elle sert à détecter une cible hors de vue à 4 ps ou moins, si elle n’est pas cachée, et à réussir les tests de charge plongeante.', sources.movement + '#charge') : ''}
-  ${step === 1 && substep === 2 ? note('I = Initiative. Elle sert aux tests d’escalade et de saut. Un guerrier repère aussi automatiquement les ennemis cachés jusqu’à sa valeur d’Initiative en ps.', sources.movement + '#hiding') : ''}
-  ${step === 2 ? note('Jets pour toucher indiqués avec la CT, la portée et le bonus de l’arme. Appliquez les autres modificateurs selon le tir : −1 pour un déplacement, −1 pour le couvert, +1 contre une Grande cible. Se relever ou pivoter sur place ne compte pas comme un déplacement. Vérifiez les exceptions de l’arme. Un guerrier qui a couru ne peut pas tirer.', sources.shooting + '#hit-modifiers') : ''}
   ${step === 3 && !summary ? `<div class="combat-rule">
     <button type="button" class="quiet" popovertarget="all-alone-rule">Seul contre Tous ⓘ</button>
     <div popover id="all-alone-rule" class="panel rule-popover">
