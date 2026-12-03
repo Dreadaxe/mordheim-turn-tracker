@@ -39,6 +39,7 @@ export const rout = team => {
 export function report(battle) {
   return {
     format: 'mordheim-tracker/battle', version: 1, scenario: battle.scenario,
+    ...(battle.scenarioSource ? { scenarioSource: battle.scenarioSource } : {}),
     ...(battle.briefing ? { briefing: battle.briefing } : {}),
     ...(battle.deployment ? { deployment: battle.deployment } : {}),
     round: round(battle), finished: battle.finished, teams: battle.teams, events: battle.events
