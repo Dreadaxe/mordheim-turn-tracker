@@ -64,6 +64,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
 
     await next();
     await expect(page.getByRole('heading', { name: 'Déclarer les charges' })).toBeVisible();
+    await expect(page.getByText('détecter une cible hors de vue', { exact: false })).toBeVisible();
     const rows = page.locator('.movement-row');
     const first = await rows.first().boundingBox();
     const last = await rows.last().boundingBox();
@@ -89,6 +90,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.movement-steps')).toContainText('Stupidité');
     await click(page, 'Étape suivante');
     await expect(page.getByRole('heading', { name: 'Déplacements restants', exact: true }).first()).toBeVisible();
+    await expect(page.getByText('tests d’escalade et de saut', { exact: false })).toBeVisible();
     await page.getByText('Résumé des règles').click();
     await expect(page.locator('.movement-steps')).toContainText('avant de déplacer les chargeurs');
     await expect(page.locator('.movement-steps')).toContainText('Déclarez ci-dessous la course');

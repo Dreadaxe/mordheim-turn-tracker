@@ -420,6 +420,8 @@ function play(battle) {
     ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
   </${showRout ? 'section' : 'details'}>
   ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
+  ${step === 1 && substep === 0 ? note('I = Initiative. Elle sert à détecter une cible hors de vue à 4 ps ou moins, si elle n’est pas cachée, et à réussir les tests de charge plongeante.', sources.movement + '#charge') : ''}
+  ${step === 1 && substep === 2 ? note('I = Initiative. Elle sert aux tests d’escalade et de saut. Un guerrier repère aussi automatiquement les ennemis cachés jusqu’à sa valeur d’Initiative en ps.', sources.movement + '#hiding') : ''}
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
   <details class="panel battle-roster" data-step="${battle.step}">
