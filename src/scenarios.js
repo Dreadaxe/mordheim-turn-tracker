@@ -148,4 +148,59 @@ export const scenarioGroups = {
   ],
 };
 
-export const scenarioTitles = new Map(Object.values(scenarioGroups).flat().map(([title, path]) => [path, title]));
+// Correspondances par fiche, pour distinguer les scénarios homonymes.
+const frenchSite = 'https://sites.google.com/view/grande-librairie-de-mordheim/scenarios/';
+const frenchScenarios = new Map([
+  ["/docs/campaigns/scenarios/mordheim-rulebook/defend-the-find", ["Défense du butin", "defense-du-butin"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/skirmish", ["Escarmouche", "escarmouche"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/wyrdstone-hunt", ["Prospection", "prospection"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/breakthrough", ["Percée", "percee"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/street-fight", ["Combat de rue", "combat-de-rue"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/chance-encounter", ["Rencontre fortuite", "rencontre-fortuite"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/hidden-treasure", ["Chasse au trésor", "chasse-au-tresor"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/occupy", ["Occupation", "occupation"]],
+  ["/docs/campaigns/scenarios/mordheim-rulebook/surprise-attack", ["Attaque surprise", "attaque-surprise"]],
+  ["/docs/campaigns/scenarios/town-cryer/lost-prince-tc5", ["Le petit prince", "petit-prince-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/wizards-mansion-tc5", ["Le manoir du sorcier", "manoir-du-sorcier-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/pool-tc5", ["Le Bassin", "bassin-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/ambush-tc5", ["Embuscade !", "embuscade"]],
+  ["/docs/campaigns/scenarios/town-cryer/monster-hunt-tc5", ["Chasse au monstre", "chasse-au-monstre"]],
+  ["/docs/campaigns/scenarios/town-cryer/kidnapped", ["Le Sacrifice", "sacrifice-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-caravan", ["La caravane", "caravane-la"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-secrets-of-beujuntae", ["Les secrets du Beujuntae", "secrets-du-beujuntae-les"]],
+  ["/docs/campaigns/scenarios/town-cryer/jungle-skirmish", ["Brouillard de guerre Lustrien", "brouillard-de-guerre-lustrien"]],
+  ["/docs/campaigns/scenarios/town-cryer/island-hopping", ["D’île en île", "ile-en-ile"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-night-of-the-headless-one", ["La Nuit de l’Homme Sans Tête", "nuit-de-l-homme-sans-tete"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-hunters-become-the-hunted", ["Tel est pris qui croyait prendre", "tel-est-pris-qui-croyait-prendre"]],
+  ["/docs/campaigns/scenarios/town-cryer/lost-temple-of-the-slann", ["Le temple perdu des Slaans", "temple-perdu-des-slanns-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/mule-train", ["Convoi de mules", "convoi-de-mules"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-mummy", ["La Momie !", "momie-la"]],
+  ["/docs/campaigns/scenarios/town-cryer/bar-room-brawl", ["Bagarre de bar", "bagarre-de-bar"]],
+  ["/docs/campaigns/scenarios/town-cryer/a-stroll-in-the-garden", ["Balade au parc", "balade-au-parc"]],
+  ["/docs/campaigns/scenarios/town-cryer/bounty-hunting", ["Chasse à l’homme", "chasse-a-l-homme"]],
+  ["/docs/campaigns/scenarios/town-cryer/lost-in-the-bogs", ["Perdus dans les marais", "perdus-dans-les-marais"]],
+  ["/docs/campaigns/scenarios/town-cryer/stagecoash-ambush", ["L’Attaque de la diligence", "attaque-de-la-diligence-l"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-thing-in-the-woods", ["La chose dans les bois", "chose-dans-les-bois-la"]],
+  ["/docs/campaigns/scenarios/town-cryer/the-frenzied-mob", ["La foule enragée", "foule-enragee"]],
+  ["/docs/campaigns/scenarios/town-cryer/encampment-raid", ["Traquenard", "traquenard"]],
+  ["/docs/campaigns/scenarios/fanatic-online/night-of-the-dead", ["La Nuit des Morts", "nuit-des-morts-la"]],
+  ["/docs/campaigns/scenarios/archive-pestilen/dont-wake-the-giant", ["Méfiez-vous du géant qui dort", "mefiez-vous-du-geant-qui-dort"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/nightfall", ["À la tombée de la nuit", "a-la-tombee-de-la-nuit"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/enter-the-necromancers-tower", ["La tour du nécromancien", "tour-du-necromancien"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/the-warmachine", ["La machine de guerre", "machine-de-guerre-la"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/last-orders", ["Un dernier coup pour la route", "dernier-coup-pour-la-route-un"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/the-flood-plain", ["La plaine inondable", "plaine-inondable-la"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/the-shifting-paths", ["Sentiers changeants", "sentiers-changeants"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/fowl-play", ["Oiseaux de mauvais augure", "oiseaux-de-mauvais-augure"]],
+  ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/the-wild-wood", ["Le bois sauvage", "bois-sauvage-le"]],
+  ["/docs/campaigns/scenarios/town-cryer/haunted-treasure", ["Le cri de la banshee", "cri-de-la-banshee-le"]],
+  ["/docs/campaigns/scenarios/archive-pestilen/haunted-treasure-archive-pestilen", ["Le cri de la banshee", "cri-de-la-banshee-le"]],
+]);
+
+export const scenarioTitles = new Map(Object.values(scenarioGroups).flat().map(([title, path]) =>
+  [path, frenchScenarios.get(path)?.[0] ?? title]));
+
+export function scenarioSource(path) {
+  const french = frenchScenarios.get(path);
+  return french ? frenchSite + french[1] : scenarioTitles.has(path) ? scenarioSite + path : scenarioIndex;
+}

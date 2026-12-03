@@ -52,9 +52,9 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await validate.first().click();
     await validate.nth(1).click();
     await click(page, 'Continuer');
-    await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Skirmish' });
-    await expect(page.getByLabel('Scénario', { exact: true })).toHaveValue('Skirmish');
-    await expect(page.getByRole('link', { name: 'Consulter la fiche du scénario' })).toHaveAttribute('href', /mordheim-rulebook\/skirmish$/);
+    await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Escarmouche (Skirmish)' });
+    await expect(page.getByLabel('Scénario', { exact: true })).toHaveValue('Escarmouche');
+    await expect(page.getByRole('link', { name: 'Consulter la fiche du scénario' })).toHaveAttribute('href', /grande-librairie-de-mordheim\/scenarios\/escarmouche$/);
     await page.getByLabel('Scénario', { exact: true }).fill('Escarmouche');
     await expect(page.getByRole('link', { name: 'Consulter l’index des scénarios' })).toHaveAttribute('href', /#list-of-scenarios$/);
     await page.getByLabel('Objectif ou condition de victoire').fill('Déroute adverse');
