@@ -66,6 +66,9 @@ export function reportText(battle) {
   for (const event of battle.events) {
     const prefix = `Tour ${event.round}, ${phases[event.phase]}`;
     if (event.type === 'out' && !event.cancelled) lines.push(`- ${prefix} : ${name(event.target)} hors de combat · ${name(event.by)}`);
+    if (event.type === 'charge' && event.declaredTarget) {
+      lines.push(`- ${prefix} : ${name(event.by)} charge ${name(event.declaredTarget)}, intercepté par ${name(event.target)}`);
+    } else if (event.type === 'charge') lines.push(`- ${prefix} : ${name(event.by)}, charge ${event.outcome}${event.target ? ` contre ${name(event.target)}` : ''}`);
     if (event.type === 'rally') lines.push(`- ${prefix} : ${name(event.target)}, ralliement ${event.outcome}`);
     if (event.type === 'rout') lines.push(`- ${prefix} : ${battle.teams[event.side].name}, déroute ${event.outcome}`);
   }

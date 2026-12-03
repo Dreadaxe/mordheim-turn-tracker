@@ -300,3 +300,15 @@ button.rule-term {
 button.rule-term:hover { color: var(--phase-accent) }
 
 .engagement-link { margin-block: .4rem }
+
+.charge-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: end; margin-top: .5rem }
+.charge-form label { margin: 0; flex: 1 1 200px }
+.decision-result { color: var(--phase-accent) }
+
+button.charge-trigger {
+  justify-self: end;
+  padding-inline: .5rem;
+  color: var(--phase-accent);
+  background: transparent;
+  border-color: currentColor;
+}
