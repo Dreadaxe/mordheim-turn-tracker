@@ -182,7 +182,7 @@ const frenchScenarios = new Map([
   ["/docs/campaigns/scenarios/town-cryer/stagecoash-ambush", ["L’Attaque de la diligence", "attaque-de-la-diligence-l"]],
   ["/docs/campaigns/scenarios/town-cryer/the-thing-in-the-woods", ["La chose dans les bois", "chose-dans-les-bois-la"]],
   ["/docs/campaigns/scenarios/town-cryer/the-frenzied-mob", ["La foule enragée", "foule-enragee"]],
-  ["/docs/campaigns/scenarios/town-cryer/encampment-raid", ["Traquenard", "traquenard"]],
+  ["/docs/campaigns/scenarios/town-cryer/stake-out", ["Traquenard", "traquenard"]],
   ["/docs/campaigns/scenarios/fanatic-online/night-of-the-dead", ["La Nuit des Morts", "nuit-des-morts-la"]],
   ["/docs/campaigns/scenarios/archive-pestilen/dont-wake-the-giant", ["Méfiez-vous du géant qui dort", "mefiez-vous-du-geant-qui-dort"]],
   ["/docs/campaigns/campaign-settings/the-nemesis-crown/scenarios/nightfall", ["À la tombée de la nuit", "a-la-tombee-de-la-nuit"]],
