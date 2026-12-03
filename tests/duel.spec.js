@@ -124,7 +124,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(aristocrat.locator('.weapon-profile')).toContainText('paire de pistolets de duel');
     await expect(aristocrat.locator('.weapon-profile')).toContainText('Portée 10″ · Force 4');
     const thresholds = aristocrat.locator('.shot-thresholds');
-    await expect(thresholds.locator('dt')).toHaveText(['Courte · jusqu’à 5 ps', 'Longue · plus de 5 ps, jusqu’à 10 ps']);
+    await expect(thresholds.locator('dt')).toHaveText(['Courte · jusqu’à 5ps', 'Longue · plus de 5ps, jusqu’à 10ps']);
     await expect(thresholds.locator('dd')).toHaveText(['2+', '3+']);
 
     await expect(shootingCards.locator('[data-side="1"]')).toHaveCount(0);
@@ -168,7 +168,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await melee.getByRole('button', { name: 'Retirer un PV' }).click();
     await expect(melee.locator('output')).toHaveText('1 / 2');
     await page.getByRole('button', { name: 'Seul contre Tous' }).click();
-    await expect(page.locator('#all-alone-rule')).toContainText('6 ps');
+    await expect(page.locator('#all-alone-rule')).toContainText('6ps');
     await page.keyboard.press('Escape');
     await context.close();
     context = await launch();
