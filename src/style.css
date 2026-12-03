@@ -255,3 +255,15 @@ a { color: var(--gold) }
 .shot-thresholds > div { display: flex; align-items: baseline; gap: .35rem }
 .shot-thresholds dt { color: var(--muted); font-size: .875rem }
 .shot-thresholds dd { margin: 0; color: var(--phase-accent); font-weight: 700 }
+
+.melee-loadout, .melee-weapons li { border-top: 1px solid var(--line); padding-top: .35rem; margin-top: .45rem }
+.melee-base, .melee-weapon-line, .combat-wounds { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem }
+.melee-base { color: var(--muted); font-variant-numeric: tabular-nums }
+.melee-base strong, .melee-weapon-line span { color: var(--phase-accent) }
+.melee-weapons { list-style: none; padding: 0; margin: .35rem 0 0 }
+.melee-weapons .gear { margin: .2rem 0 }
+.combat-wounds { margin-top: .4rem; font-variant-numeric: tabular-nums }
+.combat-wounds output { min-width: 3rem; text-align: center; font-weight: 700 }
+.combat-rule { margin: .7rem 0 }
+.rule-popover { color: var(--text); background: var(--panel); width: min(32rem, calc(100vw - 2rem)); max-height: 80vh }
+.rule-popover::backdrop { background: rgb(0 0 0 / 40%) }

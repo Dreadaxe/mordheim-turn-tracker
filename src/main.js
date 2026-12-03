@@ -1,3 +1,4 @@
+import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
 import { groupTurnTests, turnTests } from './turn-tests.js';
 import { scenarioGroups, scenarioIndex, scenarioSite, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
@@ -7,7 +8,7 @@ import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
-import { reminders, sources, movementSteps, shootingPriority } from './rules.js';
+import { reminders, sources, movementSteps, shootingPriority, allAlone } from './rules.js';
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
@@ -175,10 +176,17 @@ function ruleItems(items) {
     `<li><strong>${escape(label)}</strong> — ${escape(text)} ${ref(source)}</li>`).join('');
 }
 
-function statBlock(group, faction, keys) {
+function statBlock(group, faction, keys, saves = false) {
   const stats = groupStats(group, faction);
-  return `<dl class="profile-stats">${keys.map(key =>
-    `<div><dt title="${characteristics[key]}">${key}</dt><dd>${escape(stats[key] ?? '—')}</dd></div>`).join('')}</dl>`;
+  const fields = keys.map(key => [key, characteristics[key], stats[key] ?? '—']);
+  if (saves) {
+    const labels = ['Svg d’armure', 'Svg spéciales', 'Régen'];
+    defensiveSaves(group.equipment).forEach((value, index) => {
+      fields.push([labels[index], labels[index], value]);
+    });
+  }
+  return `<dl class="profile-stats">${fields.map(([label, title, value]) =>
+    `<div><dt title="${title}">${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
 
 function weaponProfiles(weapons, stats) {
@@ -198,7 +206,7 @@ function weaponProfiles(weapons, stats) {
   }).join('')}</div>`;
 }
 
-const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['CC', 'F', 'E', 'PV', 'I', 'A']];
+const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['E', 'PV', 'Cd']];
 
 function phaseFigures(team, step, substep, turn) {
   return figures(team).map(entry => ({
@@ -320,7 +328,7 @@ function shootingTargets(battle, side) {
     <summary>Pertes subies · ${escape(team.name)}</summary>
     <p>Consignez ici les pertes dues aux tirs et aux sorts adverses.</p>
     ${targets.length ? targets.map(({ figure, group, loss }) => `<article class="target-row" data-figure="${figure.id}" data-side="${side}">
-      <div><strong>${escape(figure.name)}</strong>${figure.engaged ? ' <span class="chip">Engagé</span>' : ''}${statBlock(group, team.faction, ['E', 'PV'])}</div>
+      <div><strong>${escape(figure.name)}</strong>${figure.engaged ? ' <span class="chip">Engagé</span>' : ''}${statBlock(group, team.faction, ['E', 'PV'], true)}</div>
       <div class="target-actions"><label>État <select data-state>${options(states, figure.state)}</select></label>
       ${loss && figure.state === 'out' ? lossAttribution(battle, side, loss) : ''}</div>
     </article>`).join('') : '<p>Aucune figurine à mettre à jour.</p>'}
@@ -357,6 +365,35 @@ function hasCauchemar(group, faction) {
     group.equipment.some(item => /^(?:cauchemar|nightmare)(?:\s*\((?:cauchemar|nightmare)\))?$/i.test(item.trim()));
 }
 
+function meleeLoadout(group, stats) {
+  const weapons = group.equipment.map(item => meleeWeapon(item, stats.F)).filter(Boolean);
+  const armour = group.equipment.filter(isArmour);
+  const other = group.equipment.filter(item => !isArmour(item) && !meleeWeapon(item, stats.F) && !rangedWeapon(item));
+  return `<div class="melee-loadout">
+    ${armour.length ? `<p class="gear"><strong>Protection</strong> · ${escape(armour.join(' · '))}</p>` : ''}
+    <div class="melee-base">${['I', 'A', 'CC', 'F'].map(key =>
+      `<span title="${characteristics[key]}">${key} <strong>${escape(stats[key] ?? '—')}</strong></span>`).join('')}</div>
+    ${weapons.length ? `<ul class="melee-weapons">${weapons.map(weapon => `<li>
+      <div class="melee-weapon-line"><strong>${escape(weapon.label)}</strong><span>F ${escape(weapon.force)}</span>
+      ${weapon.extra ? `<span>${escape(weapon.extra)}</span>` : ''}</div>
+      <p class="gear">${escape(weapon.rule)} ${ref(weapon.source)}</p>
+    </li>`).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de mêlée référencé.</p>'}
+    ${other.length ? `<p class="gear">Autre équipement · ${escape(other.join(' · '))}</p>` : ''}
+  </div>`;
+}
+
+function woundControls(figure, max) {
+  if (!(max > 1)) return '';
+  const remaining = figure.woundsRemaining ?? max;
+  return `<div class="combat-wounds" aria-label="Points de vie restants">
+    <span>PV restants</span>
+    ${button('−', 'lose-pv', `aria-label="Retirer un PV" ${remaining <= 0 ? 'disabled' : ''}`)}
+    <output>${remaining} / ${max}</output>
+    ${button('+', 'restore-pv', `aria-label="Rendre un PV" ${remaining >= max ? 'disabled' : ''}`)}
+    ${remaining === 0 && figure.state === 'ready' ? '<span>Résolvez le jet de dégâts à la table.</span>' : ''}
+  </div>`;
+}
+
 function figureCard(entry, battle, side, contextual = false) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
@@ -377,7 +414,7 @@ function figureCard(entry, battle, side, contextual = false) {
     <div class="figure-heading">
       <div><strong>${escape(figure.name)}</strong>
         ${contextual ? `<small>${escape(group.profile)}</small>` : ''}</div>
-      ${contextual ? statBlock(group, faction, phaseStats[currentPhase]) : ''}
+      ${contextual ? statBlock(group, faction, phaseStats[currentPhase], currentPhase === 3) : ''}
       ${figure.state !== 'ready' ? `<span class="chip">${states[figure.state]}</span>` : ''}
     </div>
     ${!contextual || currentPhase === 3 ? stateControls(figure) : ''}
@@ -386,8 +423,7 @@ function figureCard(entry, battle, side, contextual = false) {
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? lossAttribution(battle, side, targetEvent) : ''}
     ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction)) : ''}
-    ${contextual && currentPhase === 3 ? `<p class="gear"><strong>Équipement de mêlée</strong> · ${escape(group.equipment.filter(item =>
-      !rangedWeapon(item) || /pistol/i.test(item)).join(' · ') || 'Aucun renseigné')}</p>` : ''}
+    ${contextual && currentPhase === 3 ? woundControls(figure, groupStats(group, faction).PV) + meleeLoadout(group, groupStats(group, faction)) : ''}
     ${!contextual && group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
     ${relevant.map(rule => note(rule.text, rule.source)).join('')}
   </div>`;
@@ -466,6 +502,14 @@ function play(battle) {
   ${step === 1 && substep === 0 ? note('I = Initiative. Elle sert à détecter une cible hors de vue à 4 ps ou moins, si elle n’est pas cachée, et à réussir les tests de charge plongeante.', sources.movement + '#charge') : ''}
   ${step === 1 && substep === 2 ? note('I = Initiative. Elle sert aux tests d’escalade et de saut. Un guerrier repère aussi automatiquement les ennemis cachés jusqu’à sa valeur d’Initiative en ps.', sources.movement + '#hiding') : ''}
   ${step === 2 ? note('Jets pour toucher indiqués avec la CT, la portée et le bonus de l’arme. Appliquez les autres modificateurs selon le tir : −1 pour un déplacement, −1 pour le couvert, +1 contre une Grande cible. Se relever ou pivoter sur place ne compte pas comme un déplacement. Vérifiez les exceptions de l’arme. Un guerrier qui a couru ne peut pas tirer.', sources.shooting + '#hit-modifiers') : ''}
+  ${step === 3 && !summary ? `<div class="combat-rule">
+    <button type="button" class="quiet" popovertarget="all-alone-rule">Seul contre Tous ⓘ</button>
+    <div popover id="all-alone-rule" class="panel rule-popover">
+      <h3>Seul contre Tous</h3>
+      ${allAlone.map(text => `<p>${escape(text)}</p>`).join('')}
+      ${ref(sources.psychology + '#all-alone')}
+    </div>
+  </div>` : ''}
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
   <details class="panel battle-roster" data-step="${battle.step}">
@@ -733,7 +777,7 @@ app.addEventListener('click', async event => {
     target.setAttribute('aria-expanded', String(!detail.hidden));
     return;
   }
-  const { slot, row, figure } = context(target);
+  const { slot, row, figure, team } = context(target);
   const action = target.dataset.action;
   const battle = data.battle;
   message = '';
@@ -818,6 +862,17 @@ app.addEventListener('click', async event => {
         }
         data.battle = previous;
       }
+      break;
+    }
+    case 'lose-pv':
+    case 'restore-pv': {
+      if (!figure || phase(battle) !== 3 || !figure.engaged || figure.state === 'out') break;
+      const group = team.groups.find(entry => entry.id === figure.groupId);
+      const max = groupStats(group, team.faction).PV;
+      if (!(max > 1)) break;
+      const remaining = figure.woundsRemaining ?? max;
+      const next = Math.min(max, Math.max(0, remaining + (action === 'lose-pv' ? -1 : 1)));
+      if (next !== remaining) commit(() => { figure.woundsRemaining = next; });
       break;
     }
     case 'recover':

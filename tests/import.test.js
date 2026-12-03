@@ -1,3 +1,4 @@
+import { defensiveSaves, meleeWeapon } from '../src/melee.js';
 import { rangedWeapon, shotThresholds } from '../src/weapons.js';
 import { groupTurnTests } from "../src/turn-tests.js";
 import test from 'node:test';
@@ -108,4 +109,12 @@ test('seuils de tir intègrent la CT, la portée et les exceptions de l’arme',
   assert.deepEqual(shotThresholds(rangedWeapon('couteaux de jet'), 4), { split: 3, short: 3, long: 3 });
   assert.equal(shotThresholds(rangedWeapon('tromblon'), 4), null);
   assert.equal(shotThresholds(rangedWeapon('arc'), undefined), null);
+});
+
+test('les protections et les armes sont résumées pour leur phase', () => {
+  assert.deepEqual(defensiveSaves(['rondache', 'arc']), ['-', '-', '-']);
+  assert.deepEqual(defensiveSaves(['armure légère', 'bouclier', 'Sauvegarde spéciale 5+', 'Régénération (4+)']), ['5+', '5+', '4+']);
+  assert.equal(meleeWeapon('hallebarde', 3).force, 4);
+  assert.match(meleeWeapon('paire de pistolets de duel', 3).rule, /\+1 pour toucher/);
+  assert.equal(meleeWeapon('arc', 3), null);
 });

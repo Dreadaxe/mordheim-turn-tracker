@@ -45,6 +45,9 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await excludeLoss.uncheck();
     await exception.locator('summary').click();
 
+    const characteristics = page.locator('.edit-row').first();
+    await characteristics.getByText('Caractéristiques', { exact: true }).click();
+    await characteristics.locator('[data-characteristic="PV"]').fill('2');
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
@@ -125,6 +128,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(shootingCards.locator('[data-figure="0-1-1"]')).toHaveCount(0);
     const targets = page.locator('.shot-targets');
     await targets.getByText('Pertes subies · Les Corbeaux de Reikland').click();
+    await expect(targets.locator('.target-row').first().locator('dt')).toHaveText(['E', 'PV', 'Svg d’armure', 'Svg spéciales', 'Régen']);
     await expect(targets.getByText('Consignez ici les pertes dues aux tirs et aux sorts adverses.')).toBeVisible();
     const target = targets.locator('[data-figure="1-1-0"]');
     await target.getByLabel('État').selectOption('out');
@@ -155,6 +159,13 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByRole('button', { name: 'Annuler la saisie' }).click();
     await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('ready');
     await roster.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('down');
+    const melee = page.locator('.phase-cards [data-figure="0-0-0"]');
+    await expect(melee.locator('.melee-base')).toContainText('CC 4');
+    await melee.getByRole('button', { name: 'Retirer un PV' }).click();
+    await expect(melee.locator('output')).toHaveText('1 / 2');
+    await page.getByRole('button', { name: 'Seul contre Tous' }).click();
+    await expect(page.locator('#all-alone-rule')).toContainText('6 ps');
+    await page.keyboard.press('Escape');
     await context.close();
     context = await launch();
     await context.setOffline(true);
@@ -165,6 +176,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await expect(page.locator('.turnbar .eyebrow')).toContainText('Tour 1');
     await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"] output')).toHaveText('1 / 2');
     await roster.getByText('Toutes les figurines et leurs états').click();
     await expect(roster.locator('[data-figure="0-1-0"]').getByLabel('État')).toHaveValue('out');
     await expect(roster.locator('[data-figure="0-1-1"]').getByLabel('État')).toHaveValue('ready');
