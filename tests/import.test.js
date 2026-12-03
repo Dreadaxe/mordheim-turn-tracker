@@ -1,3 +1,4 @@
+import { groupTurnTests } from "../src/turn-tests.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -86,4 +87,16 @@ test('les caractéristiques importées et les corrections survivent au réimport
   assert.equal(roster.groups[0].stats.CT, 4);
   roster.groups[1].stats.CT = 5;
   assert.equal(parseRoster(JSON.stringify(roster)).groups[1].stats.CT, 5);
+});
+
+test('les tests de tour dépendent de la bande, du profil et des exceptions saisies', () => {
+  const boyz = { profile: 'Orc Boyz', kind: 'henchman' };
+  assert.deepEqual(groupTurnTests(boyz, 'Orc Mob'), ['animosity']);
+  assert.deepEqual(groupTurnTests({ ...boyz, kind: 'hero' }, 'Orc Mob'), []);
+  assert.deepEqual(groupTurnTests(boyz, 'Reikland'), []);
+  assert.deepEqual(groupTurnTests({ profile: 'Troll' }, 'Orques et Gobelins'), ['stupidity']);
+  assert.deepEqual(groupTurnTests({ ...boyz, turnTests: [] }, 'Orc Mob'), []);
+  const roster = parseRoster(example('cavalcade.json'));
+  roster.groups[0].turnTests = ['stupidity'];
+  assert.deepEqual(parseRoster(JSON.stringify(roster)).groups[0].turnTests, ['stupidity']);
 });

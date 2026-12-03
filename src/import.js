@@ -1,3 +1,4 @@
+import { turnTests } from './turn-tests.js';
 import { characteristics, importedStats } from './profiles.js';
 
 export const rosterFormat = 'mordheim-tracker/roster';
@@ -133,6 +134,8 @@ export function parseRoster(input) {
         Array.isArray(entry.equipment) && entry.equipment.every(isText) &&
         (entry.source == null || isText(entry.source)) && (entry.routCounts == null || typeof entry.routCounts === 'boolean') &&
         (entry.routParticipant == null || typeof entry.routParticipant === 'boolean') &&
+        (entry.turnTests == null || (Array.isArray(entry.turnTests) &&
+          entry.turnTests.every(test => typeof test === 'string' && Object.hasOwn(turnTests, test)))) &&
         (entry.stats == null || (typeof entry.stats === 'object' && !Array.isArray(entry.stats) &&
           Object.entries(entry.stats).every(([key, value]) => Object.hasOwn(characteristics, key) && Number.isInteger(value) && value >= 0)))) ||
       (data.unresolved != null && (!Array.isArray(data.unresolved) ||
@@ -141,10 +144,10 @@ export function parseRoster(input) {
   }
   return {
     format: rosterFormat, version: 1, name: data.name, faction: data.faction ?? '',
-    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant, stats }) => {
+    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant, stats, turnTests }) => {
       const defaults = routTreatment(data.faction ?? '', profile);
       return {
-        name, profile, kind, count, equipment, source, ...(stats ? { stats } : {}), routCounts: routCounts ?? defaults.routCounts ?? true,
+        name, profile, kind, count, equipment, source, ...(stats ? { stats } : {}), ...(turnTests ? { turnTests: [...new Set(turnTests)] } : {}), routCounts: routCounts ?? defaults.routCounts ?? true,
         ...((routParticipant ?? defaults.routParticipant) === false ? { routParticipant: false } : {})
       };
     }),

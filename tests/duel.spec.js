@@ -201,11 +201,18 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     const equipment = page.getByLabel('Équipement', { exact: true }).first();
     await equipment.fill((await equipment.inputValue()) + ', Cauchemar');
     await page.getByLabel('Équipement', { exact: true }).nth(1).fill('dague');
+    const testOptions = page.getByText('Tests de début de tour', { exact: true }).first();
+    await testOptions.click();
+    await page.getByLabel('Stupidité', { exact: true }).first().check();
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
     for (let i = 0; i < 3; i++) await click(page, 'Continuer');
     await click(page, 'Commencer la bataille');
+    const turnTests = page.locator('.turn-tests');
+    await expect(turnTests).toContainText('Stupidité');
+    await expect(turnTests).toContainText('Comte Vesper · Cd 8');
+    await expect(turnTests).not.toContainText('Les Masques de Cendre');
     await nextPhase(page);
     const mounted = page.locator('.phase-cards [data-figure="0-0-0"]');
     await mounted.getByRole('button', { name: 'Consigner une charge' }).click();

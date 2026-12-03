@@ -63,3 +63,5 @@ Une entrée du JSON natif peut définir un objet facultatif `stats` avec les cl�
 ### Parcours de la branche atelier-tour
 
 À l’étape des charges, consignez le résultat joué à la table. Une charge réussie marque les figurines au contact comme engagées. Une charge ratée retire le guerrier des déplacements restants et des tireurs du tour. Pendant le tir, **Consigner un résultat de tir** donne accès aux états et aux caractéristiques défensives des cibles de l’autre bande, ainsi qu’à l’attribution d’une mise hors de combat. Les distances, les éventuelles interceptions et la légalité des cibles sont vérifiées sur la table.
+
+Les rappels de début de tour détectent l’Animosité des Orc Boyz et des Guerriers gobelins et la Stupidité du Troll de la bande Orc Mob. Pour une autre bande ou une règle spéciale, ouvrez **Tests de début de tour** dans l’aperçu du groupe. Le JSON natif peut définir `turnTests` comme une liste de `animosity` et/ou `stupidity`. Une liste vide désactive les rappels automatiques de cette entrée.
