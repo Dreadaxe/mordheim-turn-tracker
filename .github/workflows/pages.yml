@@ -24,6 +24,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Récupérer la branche d’essai
+        uses: actions/checkout@v4
+        with:
+          ref: atelier-tour
+          path: atelier-src
+          persist-credentials: false
+      - run: npm ci --prefix atelier-src
+      - run: npm run build --prefix atelier-src
+      - run: mv atelier-src/dist dist/atelier
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,5 +1,7 @@
 const prefix = 'mordheim:' + self.registration.scope + ':';
 const cacheName = prefix + '__CACHE_VERSION__';
+const scope = new URL(self.registration.scope);
+const index = new URL('index.html', scope).href;
 const files = __FILES__.map(path => new URL(path, self.registration.scope).href);
 
 self.addEventListener('install', event => {
@@ -17,11 +19,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
-  event.respondWith(caches.open(cacheName).then(async cache => {
-    if (request.mode === 'navigate') {
-      return (await cache.match(new URL('index.html', self.registration.scope).href)) ?? fetch(request);
-    }
-    return (await cache.match(request)) ?? fetch(request);
-  }));
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const isAppPage = url.origin === scope.origin &&
+    (url.pathname === scope.pathname || url.pathname === new URL(index).pathname);
+  if (request.mode === 'navigate' ? !isAppPage : !files.includes(request.url)) return;
+  event.respondWith(caches.open(cacheName).then(async cache =>
+    (await cache.match(request.mode === 'navigate' ? index : request)) ?? fetch(request)));
 });
