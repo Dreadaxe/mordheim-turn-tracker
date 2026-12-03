@@ -11,7 +11,7 @@ export const sources = {
 // Les conditions sont des clés évaluées par le tracker. Les consignes restent consultables hors ligne.
 export const reminders = [
   { phase: 0, condition: 'down', text: 'Confirmez si cette figurine se relève. Elle se déplace à demi-vitesse, ne court ni ne charge, et frappe en dernier ce tour.', source: sources.injury },
-  { phase: 0, condition: 'stunned', text: 'Faites passer la figurine de sonnée à terre à la récupération de sa bande.', source: sources.recovery },
+  { phase: 0, condition: 'stunned', text: 'Faites passer la figurine de sonnée à terre à la phase de Ralliement de sa bande.', source: sources.recovery },
   { phase: 0, condition: 'fleeing', text: 'Si le ralliement est possible, lancez 2D6. Un résultat inférieur ou égal au Commandement met fin à la fuite. Le guerrier rallié ne peut ni se déplacer ni tirer ce tour. En cas d’échec, il continue de fuir.', source: sources.recovery },
   { phase: 2, condition: 'reikland', text: 'Vérifiez la CT 4 des Tireurs du Reikland sur le profil utilisé.', source: sources.reikland },
   { phase: 1, condition: 'mountedAristocrat', text: 'L’Aristocrate est monté sur son Cauchemar et connaît la compétence Équitation (Cauchemar). Vérifiez les effets de la monture avant de déplacer le cavalier.', source: sources.cavalcade },
@@ -44,6 +44,7 @@ export const movementSteps = [
     { label: 'Franchir le terrain', text: 'Les escaliers et échelles se franchissent normalement. Le terrain difficile réduit la vitesse de moitié, le très difficile au quart. Un obstacle de moins de 1ps de haut peut être franchi sans ralentir.', source: sources.movement + '#terrain' },
     { label: 'Escalader', text: 'Commencez au contact de la paroi. Une figurine autre qu’un animal peut grimper ou descendre jusqu’à son Mouvement normal après un test d’Initiative réussi. Un échec bloque le mouvement en montée et provoque une chute en descente.', source: sources.movement + '#climbing' },
     { label: 'Sauter', text: 'Pour descendre, sautez au maximum de 6ps et faites un test d’Initiative par tranche complète de 2ps. Pour franchir un vide, annoncez le saut avant de mesurer, vérifiez le Mouvement restant et réussissez un test d’Initiative. Le vide ne peut pas dépasser 3ps.', source: sources.movement + '#jumping-down' },
+    { label: 'Chute', text: 'Infligez 1D3 touches de Force égale à la hauteur de chute en ps. La chute ne permet ni sauvegarde d’armure ni coup critique. Le guerrier ne peut plus se déplacer ni se cacher ce tour.', source: sources.movement + '#falling' },
     { label: 'Se cacher', text: 'Déclarez la figurine cachée et posez un marqueur si elle termine le mouvement dans une position où elle peut se dissimuler. Une figurine qui a couru, fui, chargé ou est sonnée ne peut pas se cacher ce tour.', source: sources.movement + '#hiding' }
   ]
 ];
@@ -69,7 +70,7 @@ export const recoverySteps = [
     { label: 'Résoudre les tests de début de tour', text: 'Si la partie continue, faites les éventuels tests indiqués sous le décompte.' }
   ],
   [
-    { label: 'Rallier', text: 'Tentez de rallier les guerriers déjà en fuite. En cas d’échec, ils continueront de fuir lors des mouvements obligatoires.', source: sources.recovery },
+    { label: 'Rallier', text: 'Pour chaque guerrier en fuite, vérifiez la figurine la plus proche en ignorant celles qui sont en fuite, sonnées, à terre ou cachées. Si la plus proche est un ennemi, le guerrier ne peut pas se rallier. Sinon, lancez 2D6. Le guerrier se rallie si le résultat est inférieur ou égal à son Commandement. En cas d’échec, résolvez sa fuite aux mouvements obligatoires.', source: sources.recovery },
     { label: 'Relever', text: 'Relevez les guerriers qui commencent le tour à terre.', source: sources.recovery },
     { label: 'Passer les sonnés à terre', text: 'Les guerriers qui commencent le tour sonnés passent à terre.', source: sources.recovery }
   ]
@@ -85,7 +86,10 @@ export const shootingSteps = [
 export const combatSteps = [
   [
     { label: 'Déterminer l’ordre des attaques', text: 'Les guerriers engagés des deux bandes combattent. Vérifiez qui frappe en premier, l’Initiative et les effets qui font frapper en dernier.', source: sources.combat + '#who-strikes-first' },
-    { label: 'Résoudre les attaques', text: 'Effectuez les jets pour toucher, blesser et sauvegarder, puis consignez les dégâts et les états.', source: sources.combat },
+    { label: 'Manier deux armes', text: 'Deux armes à une main donnent une attaque supplémentaire, ajoutée après les autres effets comme la Frénésie. Avec deux armes différentes, choisissez celle qui effectue une attaque et résolvez les autres avec la seconde.', source: sources.combat + '#fighting-with-two-weapons' },
+    { label: 'Choisir les cibles au contact', text: 'Annoncez la répartition des attaques avant de lancer les dés. Un ennemi debout engagé avec le guerrier l’empêche d’attaquer les autres ennemis à terre ou sonnés.', source: sources.combat },
+    { label: 'Résoudre les attaques', text: 'Effectuez les jets pour toucher. Si le défenseur peut utiliser la parade, résolvez-la avant de lancer pour blesser. Appliquez ensuite la sauvegarde et le jet de dégâts, puis consignez l’état.', special: 'parry', source: sources.combat },
+    { label: 'Cible à terre ou sonnée', text: 'Au corps à corps, une cible à terre est touchée automatiquement et mise hors de combat si elle subit une blessure non sauvegardée. Une cible déjà sonnée attaquée au corps à corps est immédiatement hors de combat. Le même attaquant ne peut pas obtenir ce résultat automatique en mettant lui-même la cible à terre ou en la sonnant durant cette phase.', source: sources.combat },
     { label: 'Tester Seul contre Tous', text: 'À la fin de la phase, vérifiez quels guerriers de la bande active doivent faire ce test.', source: sources.psychology + '#all-alone' }
   ],
   [
@@ -95,9 +99,14 @@ export const combatSteps = [
 ];
 
 export const specialRules = {
+  parry: {
+    name: 'Parade',
+    text: 'Avec une arme ou une protection qui permet de parer, lancez 1D6. Pour annuler la touche, dépassez le meilleur jet de l’adversaire pour toucher. Une seule touche peut être parée par phase. Un 6 pour toucher, ou une attaque de Force au moins égale au double de celle du défenseur, ne peut pas être paré. Une épée associée à une rondache permet de relancer une parade ratée.',
+    source: sources.combat + '#parry'
+  },
   firstStrike: {
     name: 'Frappe en premier',
-    text: 'Les figurines qui frappent en premier attaquent avant les autres. Si plusieurs y ont droit, départagez-les à l’Initiative décroissante, puis au dé en cas d’égalité. Les autres attaquent ensuite par ordre d’Initiative. Une figurine relevée à la récupération de ce tour frappe en dernier dans tous les cas.',
+    text: 'Les figurines qui frappent en premier attaquent avant les autres. Si plusieurs y ont droit, départagez-les à l’Initiative décroissante, puis au dé en cas d’égalité. Les autres attaquent ensuite par ordre d’Initiative. Une figurine relevée à la phase de Ralliement de ce tour frappe en dernier dans tous les cas.',
     source: sources.combat + '#who-strikes-first'
   },
   frenzy: {
