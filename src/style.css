@@ -196,8 +196,7 @@ a { color: var(--gold) }
 .phase-cards > .team > h2 { font-size: 1.15rem; color: var(--phase-accent); margin-bottom: .65rem }
 .phase-cards .figure { border-radius: 6px }
 .phase-cards .figure-controls { margin-top: .5rem }
-.charge-control { margin-top: .45rem }
-.charge-control summary, .shot-targets summary { font-weight: 600 }
+.shot-targets summary { font-weight: 600 }
 .charge-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: end; margin-top: .5rem }
 .charge-form label { margin: 0; flex: 1 1 200px }
 .decision-result { color: var(--phase-accent) }
@@ -207,3 +206,31 @@ a { color: var(--gold) }
 .target-row label { margin: 0; flex: 0 1 155px }
 .target-actions { flex: 0 1 175px; min-width: 0 }
 .target-actions label + label { margin-top: .5rem }
+
+.phase-cards .movement-card { padding: 4px 9px }
+.movement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.45rem 2.2rem minmax(0, 16rem) 5rem;
+  gap: .35rem;
+  align-items: center;
+  min-height: 44px;
+}
+.movement-row > strong { display: flex; min-width: 0; white-space: nowrap }
+.movement-row > strong > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.movement-member { flex: none; white-space: pre }
+.movement-stat { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums }
+.movement-row .allowance { white-space: nowrap; text-align: right }
+.movement-action { display: flex; justify-content: flex-end; white-space: nowrap }
+.movement-action button { min-height: 44px; padding-inline: .5rem }
+.movement-action .check { margin: 0; gap: .25rem; display: flex }
+.movement-detail { border-top: 1px solid var(--line); padding-block: .5rem }
+@media (max-width: 600px) {
+  .movement-row {
+    grid-template-columns: minmax(0, 1fr) 1.65rem 1.35rem 8.6rem 3.75rem;
+    gap: .25rem;
+    font-size: .875rem;
+  }
+  .movement-row .allowance { font-size: .82rem }
+  .movement-action button { padding-inline: .3rem; font-size: .82rem }
+  .movement-action .check { font-size: .82rem }
+}

@@ -216,28 +216,38 @@ function phaseCards(battle, active, step) {
 
 function movementAllowance(figure, battle, move, mounted) {
   const substep = turnStage(battle);
-  if (substep === 1) return '<p class="allowance">Fuite · 2D6″ vers le bord le plus proche</p>';
-  if (figure.state === 'down') return '<p class="allowance">Ramper · jusqu’à 2″ si autorisé</p>';
-  if (figure.stoodAt === Math.floor(battle.step / 4)) return `<p class="allowance">Demi-mouvement${move == null ? '' : ` · ${move / 2}″`}</p>`;
-  if (mounted) return `<p class="allowance">${substep === 0 ? 'Charge montée · jusqu’à 16″' : 'Cauchemar · 8″ de mouvement, course interdite'}</p>`;
-  if (move == null) return '';
-  return `<p class="allowance">${substep === 0 ? `Charge · jusqu’à ${move * 2}″` : `Marche ${move}″ · Course ${move * 2}″ si autorisée`}</p>`;
+  if (substep === 1) return 'Fuite 2D6″';
+  if (figure.state === 'down') return 'Ramper 2″';
+  if (figure.stoodAt === Math.floor(battle.step / 4)) return move == null ? 'Demi-mouvement' : `Demi-mouv. ${move / 2}″`;
+  if (mounted) return substep === 0 ? 'Charge 16″' : 'Marche 8″';
+  if (move == null) return '—';
+  return substep === 0 ? `Charge ${move * 2}″` : `Marche ${move}″ · Course ${move * 2}″`;
 }
 
 function chargeForm(figure, battle, side) {
   const turn = Math.floor(battle.step / 4);
+  const enemies = figures(battle.teams[1 - side]).map(entry => entry.figure);
   if (figure.chargeAt === turn) {
-    const target = figures(battle.teams[1 - side]).find(entry => entry.figure.id === figure.chargeTarget);
-    return `<p class="decision-result">${target ? `Charge réussie · ${escape(target.figure.name)}` : 'Charge ratée · avance normale'} </p>`;
+    const record = battle.events.findLast(event => event.type === 'charge' && event.by === figure.id && event.step === battle.step);
+    const target = enemies.find(enemy => enemy.id === figure.chargeTarget);
+    const declared = enemies.find(enemy => enemy.id === record?.declaredTarget);
+    if (target && declared && target.id !== declared.id) {
+      return `<p class="decision-result">Cible déclarée · ${escape(declared.name)}. Intercepté par ${escape(target.name)}.</p>`;
+    }
+    return `<p class="decision-result">${target ? `Charge réussie · ${escape(target.name)}` : 'Charge ratée · avance normale'}</p>`;
   }
-  const available = figures(battle.teams[1 - side]).filter(entry => entry.figure.state !== 'out');
-  return `<details class="charge-control"><summary>Consigner une charge</summary><form class="charge-form" data-charge>
+  const available = enemies.filter(enemy => enemy.state !== 'out');
+  const interceptors = available.filter(enemy => enemy.state === 'ready' && !enemy.engaged);
+  return `<form class="charge-form" data-charge>
     <label>Cible de charge <select name="target">${options({
-      '': 'Choisir une cible', ...Object.fromEntries(available.map(({ figure }) => [figure.id, figure.name]))
+      '': 'Choisir une cible', ...Object.fromEntries(available.map(enemy => [enemy.id, enemy.name]))
+    }, '')}</select></label>
+    <label>Intercepté par <select name="interceptor">${options({
+      '': 'Aucune interception', ...Object.fromEntries(interceptors.map(enemy => [enemy.id, enemy.name]))
     }, '')}</select></label>
     <div class="actions"><button type="submit" value="success" ${available.length ? '' : 'disabled'}>Charge réussie</button>
     <button type="submit" value="failed">Charge ratée</button></div>
-  </form></details>`;
+  </form>`;
 }
 
 function stateControls(figure) {
@@ -270,6 +280,31 @@ function shootingTargets(battle, side) {
   </details>`;
 }
 
+function movementRow(group, figure, battle, side, faction, mounted, relevant) {
+  const turn = Math.floor(battle.step / 4);
+  const step = turnStage(battle);
+  const stats = groupStats(group, faction);
+  const charged = figure.chargeAt === turn && step === 0;
+  const charge = step === 0 ? chargeForm(figure, battle, side) : '';
+  const details = charge + relevant.map(rule => note(rule.text, rule.source)).join('');
+  const canRun = step === 2 && figure.state === 'ready' && !mounted && figure.stoodAt !== turn;
+  const detailId = `movement-${figure.id}`;
+  const member = group.figures.length > 1 ? figure.name.match(/ · (\d+)$/) : null;
+  return `<div class="figure movement-card" data-figure="${figure.id}" data-side="${side}">
+    <div class="movement-row">
+      <strong title="${escape(`${figure.name} · ${group.profile}`)}"><span>${escape(member ? figure.name.slice(0, member.index) : figure.name)}</span>${member ? `<span class="movement-member"> · ${escape(member[1])}</span>` : ''}</strong>
+      <span class="movement-stat" title="Mouvement">M ${escape(mounted ? 8 : stats.M ?? '—')}</span>
+      <span class="movement-stat" title="Initiative">I ${escape(stats.I ?? '—')}</span>
+      <span class="allowance">${charged ? (figure.chargeIntercepted ? 'Interceptée' : figure.chargeTarget ? 'Charge réussie' : 'Charge ratée') : escape(movementAllowance(figure, battle, stats.M, mounted))}</span>
+      <div class="movement-action">${canRun ? `<label class="check"><input type="checkbox" data-ran aria-label="A couru ce tour"
+        ${figure.ranAt === turn ? 'checked' : ''}> Couru</label>` : ''}
+      ${details ? button(charge && !charged ? 'Charge' : 'Détails', 'movement-details',
+        `aria-expanded="false" aria-controls="${detailId}"${charge && !charged ? ' aria-label="Consigner une charge"' : ''}`) : ''}</div>
+    </div>
+    ${details ? `<div id="${detailId}" class="movement-detail" hidden>${details}</div>` : ''}
+  </div>`;
+}
+
 function figureCard(entry, battle, side, contextual = false) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
@@ -285,6 +320,9 @@ function figureCard(entry, battle, side, contextual = false) {
   if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
     contextual && figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
+  if (contextual && currentPhase === 1) {
+    return movementRow(group, figure, battle, side, faction, conditions.has('mountedAristocrat'), relevant);
+  }
   const targetEvent = latestLoss(battle, figure);
   return `<div class="figure ${figure.state === 'out' ? 'out' : ''}" data-figure="${figure.id}" data-side="${side}">
     <div class="figure-heading">
@@ -293,11 +331,6 @@ function figureCard(entry, battle, side, contextual = false) {
       ${contextual ? statBlock(group, faction, phaseStats[currentPhase]) : ''}
       ${figure.state !== 'ready' ? `<span class="chip">${states[figure.state]}</span>` : ''}
     </div>
-    ${contextual && currentPhase === 1 && (turnStage(battle) !== 0 || figure.chargeAt !== Math.floor(battle.step / 4)) ? movementAllowance(figure, battle, groupStats(group, faction).M, conditions.has('mountedAristocrat')) : ''}
-    ${contextual && currentPhase === 1 && turnStage(battle) === 0 ? chargeForm(figure, battle, side) : ''}
-    ${contextual && currentPhase === 1 && turnStage(battle) === 2 && figure.state === 'ready' && !conditions.has('mountedAristocrat') &&
-      figure.stoodAt !== Math.floor(battle.step / 4) ? `<label class="check"><input type="checkbox" data-ran
-        ${figure.ranAt === Math.floor(battle.step / 4) ? 'checked' : ''}> A couru ce tour</label>` : ''}
     ${!contextual || currentPhase === 3 ? stateControls(figure) : ''}
     ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
@@ -342,9 +375,8 @@ function play(battle) {
   </section>
   <div class="battle-content">
   <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
-  ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   <${showRout ? 'section' : 'details'} class="panel phase-notes" data-position="${battle.step}-${substep}" ${(!showRout && step === 0) || step === 2 && phaseFigures(team, step, substep, Math.floor(battle.step / 4)).length === 0 ? 'open' : ''}>
-    ${showRout ? '' : '<summary>Règles de cette étape</summary>'}
+    ${showRout ? '' : '<summary>Résumé des règles</summary>'}
     ${reminders.filter(rule => rule.phase === step && rule.condition === 'always' && (rule.substep == null || rule.substep === substep) && !summary).map(rule => note(rule.text, rule.source)).join('')}
     ${step === 1 ? `<section class="movement-steps">
       <h3>${escape(movementSteps[substep].title)}</h3>
@@ -361,6 +393,7 @@ function play(battle) {
       ${ref(sources.psychology)}</div>` : ''}
     ${summary ? '<p>Vérifiez les pertes et les conditions de fin de partie du scénario avant de passer la main.</p>' : ''}
   </${showRout ? 'section' : 'details'}>
+  ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
   <details class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
@@ -531,21 +564,32 @@ app.addEventListener('submit', event => {
       side !== activeIndex(battle) || figure.engaged || figure.state !== 'ready' || figure.stoodAt === turn) return;
   const success = event.submitter?.value === 'success';
   const targetId = form.elements.target.value;
-  const opponent = figures(battle.teams[1 - side]).find(({ figure }) => figure.id === targetId)?.figure;
-  if (success && (!opponent || opponent.state === 'out')) {
-    message = 'Choisissez la figurine contactée.';
+  const interceptorId = form.elements.interceptor.value;
+  const enemies = figures(battle.teams[1 - side]).map(entry => entry.figure);
+  const declared = enemies.find(enemy => enemy.id === targetId);
+  const interceptor = enemies.find(enemy => enemy.id === interceptorId);
+  if (success && (!declared || declared.state === 'out')) {
+    message = 'Choisissez la cible déclarée.';
     save();
     return;
   }
+  if (success && interceptorId && (!interceptor || interceptor.engaged || interceptor.state !== 'ready' || interceptor.id === declared.id)) {
+    message = 'Choisissez un intercepteur debout, libre et distinct de la cible déclarée.';
+    save();
+    return;
+  }
+  const opponent = success ? interceptor ?? declared : null;
   commit(current => {
     figure.chargeAt = turn;
-    figure.chargeTarget = success ? opponent.id : null;
-    if (success) {
+    figure.chargeTarget = opponent?.id ?? null;
+    figure.chargeIntercepted = Boolean(success && interceptor);
+    if (opponent) {
       figure.engaged = true;
       opponent.engaged = true;
     }
     current.events.push({ ...eventBase(current), type: 'charge', by: figure.id,
-      target: opponent?.id ?? null, outcome: success ? 'réussie' : 'ratée' });
+      target: opponent?.id ?? declared?.id ?? null, outcome: success ? 'réussie' : 'ratée',
+      ...(success && interceptor ? { declaredTarget: declared.id } : {}) });
   });
   message = '';
   save();
@@ -598,6 +642,12 @@ app.addEventListener('change', async ({ target }) => {
 app.addEventListener('click', async event => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
+  if (target.dataset.action === 'movement-details') {
+    const detail = document.getElementById(target.getAttribute('aria-controls'));
+    detail.hidden = !detail.hidden;
+    target.setAttribute('aria-expanded', String(!detail.hidden));
+    return;
+  }
   const { slot, row, figure } = context(target);
   const action = target.dataset.action;
   const battle = data.battle;
