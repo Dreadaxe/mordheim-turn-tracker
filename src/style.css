@@ -1,6 +1,15 @@
+@font-face {
+  font-family: "Schoensperger Fr";
+  src: url("./fonts/schoensperger-fr.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   font: 16px/1.5 system-ui, sans-serif;
+  --title-font: "Schoensperger Fr", Georgia, serif;
   --bg: #161815;
   --panel: #22251f;
   --inset: #1b1e19;
@@ -18,7 +27,7 @@ body { margin: 0 }
   justify-content: space-between; align-items: center; gap: 12px;
   background: #1b1f19; border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; font: 600 clamp(17px, 3vw, 23px) Georgia, serif }
+.brand { display: flex; align-items: center; gap: 10px; font: 400 clamp(17px, 3vw, 23px) var(--title-font) }
 .brand img { border-radius: 8px }
 #offline { color: var(--muted); font-size: .875rem; text-align: right }
 #offline.ready { color: #b6d59a }
@@ -27,8 +36,8 @@ main { width: min(1240px, 100%); margin: auto; padding: 0 clamp(14px, 4vw, 50px)
 footer { text-align: center; color: var(--muted); font-size: .875rem; padding: 16px }
 .intro { padding: clamp(24px, 5vw, 52px) 0 25px }
 .eyebrow { color: var(--gold); text-transform: uppercase; letter-spacing: .14em; font-size: .875rem; margin: 0 0 6px }
-h1, h2, h3 { font-family: Georgia, serif; line-height: 1.15; margin: 0 }
-h1 { font-size: clamp(2rem, 6vw, 3.65rem); font-weight: 500; overflow-wrap: anywhere }
+h1, h2, h3 { font-family: var(--title-font); font-weight: 400; line-height: 1.15; margin: 0 }
+h1 { font-size: clamp(2rem, 6vw, 3.65rem); overflow-wrap: anywhere }
 h2 { font-size: 1.55rem; overflow-wrap: anywhere }
 h3 { font-size: 1.17rem }
 h4 { margin: 15px 0 5px }
