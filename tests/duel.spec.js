@@ -35,6 +35,16 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByRole('button', { name: 'Attribuer en équipement' }).click();
     await expect(page.locator('input[value="épée, pistolet, Corde et grappin"]')).toHaveCount(1);
 
+    const exception = page.locator('.rout-exception').first();
+    const excludeLoss = exception.getByLabel('Exclure ses pertes du calcul de déroute');
+    await expect(excludeLoss).toBeHidden();
+    await exception.locator('summary').click();
+    await expect(excludeLoss).not.toBeChecked();
+    await excludeLoss.check();
+    await expect(exception.locator('summary')).toContainText('appliquée');
+    await excludeLoss.uncheck();
+    await exception.locator('summary').click();
+
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
