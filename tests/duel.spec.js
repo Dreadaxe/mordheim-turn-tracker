@@ -112,7 +112,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(shootingCards.locator('[data-figure="0-1-0"]')).toHaveCount(0);
     await expect(shootingCards.locator('[data-figure="0-1-1"]')).toHaveCount(0);
     const targets = page.locator('.shot-targets');
-    await targets.getByText('Consigner un résultat de tir', { exact: false }).click();
+    await targets.getByText('Pertes subies · Les Corbeaux de Reikland').click();
+    await expect(targets.getByText('Consignez ici les pertes dues aux tirs et aux sorts adverses.')).toBeVisible();
     const target = targets.locator('[data-figure="1-1-0"]');
     await target.getByLabel('État').selectOption('out');
     await target.getByLabel('Mis hors de combat par').selectOption('0-0-0');
@@ -128,6 +129,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await next();
     await click(page, 'Précédent');
     await expect(page.locator('[aria-current=step]')).toHaveText('Tir');
+    await expect(page.locator('.shot-targets summary')).toHaveText('Pertes subies · La Cavalcade Maudite');
     await next();
 
     let roster = page.locator('.battle-roster');

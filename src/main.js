@@ -275,14 +275,15 @@ function lossAttribution(battle, side, event) {
 function shootingTargets(battle, side) {
   const team = battle.teams[side];
   const targets = figures(team).map(entry => ({ ...entry, loss: latestLoss(battle, entry.figure) }))
-    .filter(({ figure, loss }) => !figure.engaged && (figure.state !== 'out' || loss?.step === battle.step));
+    .filter(({ figure, loss }) => figure.state !== 'out' || loss?.step === battle.step);
   return `<details class="panel shot-targets" data-position="${battle.step}">
-    <summary>Consigner un résultat de tir · ${escape(team.name)}</summary>
+    <summary>Pertes subies · ${escape(team.name)}</summary>
+    <p>Consignez ici les pertes dues aux tirs et aux sorts adverses.</p>
     ${targets.length ? targets.map(({ figure, group, loss }) => `<article class="target-row" data-figure="${figure.id}" data-side="${side}">
-      <div><strong>${escape(figure.name)}</strong>${statBlock(group, team.faction, ['E', 'PV'])}</div>
+      <div><strong>${escape(figure.name)}</strong>${figure.engaged ? ' <span class="chip">Engagé</span>' : ''}${statBlock(group, team.faction, ['E', 'PV'])}</div>
       <div class="target-actions"><label>État <select data-state>${options(states, figure.state)}</select></label>
       ${loss && figure.state === 'out' ? lossAttribution(battle, side, loss) : ''}</div>
-    </article>`).join('') : '<p>Aucune cible disponible à consigner.</p>'}
+    </article>`).join('') : '<p>Aucune figurine à mettre à jour.</p>'}
   </details>`;
 }
 
