@@ -80,3 +80,10 @@ test('exceptions de déroute : Sabretusk dans l’effectif, Ninja hors du calcul
   assert.deepEqual(rout(team), { initial: 2, losses: 0, threshold: 1, excluded: 2, excludedParticipants: 1 });
   assert.deepEqual(parseRoster(JSON.stringify(roster)), roster);
 });
+
+test('les caractéristiques importées et les corrections survivent au réimport JSON', () => {
+  const roster = parseRoster(example('bitdeathlabs-reikland.json'));
+  assert.equal(roster.groups[0].stats.CT, 4);
+  roster.groups[1].stats.CT = 5;
+  assert.equal(parseRoster(JSON.stringify(roster)).groups[1].stats.CT, 5);
+});

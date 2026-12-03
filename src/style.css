@@ -104,3 +104,15 @@ a { color: var(--gold) }
 .movement-steps > li + li { margin-top: 1rem }
 .rule-items { padding-left: 1.15rem; margin-top: .4rem }
 .rule-items li + li { margin-top: .4rem }
+
+.stat-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: .4rem; margin-top: .5rem }
+.profile-stats { display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0 }
+.profile-stats > div { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .55rem }
+.profile-stats dt, .profile-stats dd { display: inline; margin: 0 }
+.profile-stats dd { font-weight: bold; margin-left: .3rem }
+.weapon-profiles { display: grid; gap: .5rem; margin-top: .65rem }
+.weapon-profile { padding: .5rem .65rem; border-left: 2px solid #92774f; background: var(--inset); overflow-wrap: anywhere }
+.weapon-profile p { margin: .25rem 0 }
+.battle-roster { margin-top: 16px }
+.battle-roster > summary { padding: .5rem 0 }
+.phase-cards > .team:only-child { grid-column: 1 / -1 }

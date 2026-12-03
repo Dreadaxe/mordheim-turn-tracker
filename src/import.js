@@ -1,3 +1,5 @@
+import { characteristics, importedStats } from './profiles.js';
+
 export const rosterFormat = 'mordheim-tracker/roster';
 export const equipmentList = text => text.split(/[,;|]/).map(item => item.trim()).filter(Boolean);
 const group = (name = '', kind = 'other', source = '') => ({
@@ -79,6 +81,9 @@ export function rosterErrors(roster) {
   if (roster.groups.some(g => !g.name.trim() || !g.profile.trim() || !Number.isInteger(g.count) || g.count < 1 || g.count > 100)) {
     return 'Chaque entrée doit avoir un nom, un profil et un effectif entier de 1 à 100.';
   }
+  if (roster.groups.some(g => g.stats && !Object.values(g.stats).every(value => Number.isInteger(value) && value >= 0))) {
+    return 'Les caractéristiques doivent être des entiers positifs ou nuls.';
+  }
   if (total(roster) > 200) return 'Limite de 200 figurines par bande.';
   return '';
 }
@@ -98,11 +103,13 @@ function parseBitDeathLabs(data) {
     groups: data.warriors.filter(warrior => !warrior.isDead).map(warrior => {
       const external = warrior.isHiredSword || warrior.isDramatisPersonae;
       const name = warrior.name.trim() || warrior.unitType;
+      const stats = importedStats(warrior);
       return {
         ...group(name, external ? 'other' : warrior.isHero ? 'hero' : 'henchman', JSON.stringify(warrior, null, 2)),
         profile: warrior.unitType,
         count: warrior.isHero ? 1 : warrior.groupSize,
         equipment: [...warrior.equip],
+        ...(Object.keys(stats).length ? { stats } : {}),
         ...routTreatment(data.subfaction || data.faction, warrior.unitType)
       };
     }), unresolved: []
@@ -125,17 +132,19 @@ export function parseRoster(input) {
         ['hero', 'henchman', 'other'].includes(entry.kind) && Number.isInteger(entry.count) &&
         Array.isArray(entry.equipment) && entry.equipment.every(isText) &&
         (entry.source == null || isText(entry.source)) && (entry.routCounts == null || typeof entry.routCounts === 'boolean') &&
-        (entry.routParticipant == null || typeof entry.routParticipant === 'boolean')) ||
+        (entry.routParticipant == null || typeof entry.routParticipant === 'boolean') &&
+        (entry.stats == null || (typeof entry.stats === 'object' && !Array.isArray(entry.stats) &&
+          Object.entries(entry.stats).every(([key, value]) => Object.hasOwn(characteristics, key) && Number.isInteger(value) && value >= 0)))) ||
       (data.unresolved != null && (!Array.isArray(data.unresolved) ||
         !data.unresolved.every(line => line && isText(line.text) && Number.isInteger(line.line))))) {
     throw new Error('Liste native invalide. Consultez le format dans le README.');
   }
   return {
     format: rosterFormat, version: 1, name: data.name, faction: data.faction ?? '',
-    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant }) => {
+    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant, stats }) => {
       const defaults = routTreatment(data.faction ?? '', profile);
       return {
-        name, profile, kind, count, equipment, source, routCounts: routCounts ?? defaults.routCounts ?? true,
+        name, profile, kind, count, equipment, source, ...(stats ? { stats } : {}), routCounts: routCounts ?? defaults.routCounts ?? true,
         ...((routParticipant ?? defaults.routParticipant) === false ? { routParticipant: false } : {})
       };
     }),

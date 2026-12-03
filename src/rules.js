@@ -16,13 +16,11 @@ export const reminders = [
   { phase: 0, condition: 'down', text: 'Confirmez si cette figurine se relève. Elle se déplace à demi-vitesse, ne court ni ne charge, et frappe en dernier ce tour.', source: sources.injury },
   { phase: 0, condition: 'stunned', text: 'Faites passer la figurine de sonnée à terre à la récupération de sa bande.', source: sources.recovery },
   { phase: 0, condition: 'fleeing', text: 'Vérifiez si le ralliement est permis, lancez 2D6 sous le Commandement et enregistrez le résultat sur sa fiche.', source: sources.recovery },
-  { phase: 2, condition: 'pistol', text: 'Vérifiez le rechargement. Un pistolet ordinaire tire un tour sur deux. Une paire permet d’alterner.', source: sources.blackpowder },
   { phase: 2, condition: 'reikland', text: 'Vérifiez la CT 4 des Tireurs du Reikland sur le profil utilisé.', source: sources.reikland },
   { phase: 1, condition: 'mountedAristocrat', text: 'L’Aristocrate est monté sur son Cauchemar et connaît la compétence Équitation (Cauchemar). Vérifiez les effets de la monture avant de déplacer le cavalier.', source: sources.cavalcade },
   { phase: 3, condition: 'stood', text: 'Cette figurine s’est relevée pendant ce tour et frappe en dernier.', source: sources.combat }
 ];
 
-export const ranged = equipment => /(?:\barcs?\b|\bbows?\b|longbow|shortbow|arbal[eè]te|crossbow|pistol|arquebuse|handgun|rifle|fronde|sling|tromblon|blunderbuss|javel|throwing|de jet)/i.test(equipment);
 
 export const movementSteps = [
   {

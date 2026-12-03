@@ -40,14 +40,19 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     ]);
     await expect(page.locator('.movement-steps')).toContainText('Stupidité');
     await expect(page.locator('.movement-steps')).toContainText('Se cacher');
-    await expect(page.locator('[data-figure="0-0-0"] .rule')).toHaveCount(0);
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
     await next();
     const priority = page.locator('.shooting-priority');
     await expect(priority.getByRole('heading', { name: 'Priorité des cibles' })).toBeVisible();
     await expect(priority.locator('li strong')).toHaveText([
       'Cible la plus proche', 'Cible plus facile à toucher', 'Fuite et blessures', 'Grande cible', 'Tir en hauteur'
     ]);
-    await expect(page.getByText('paire de pistolets de duel', { exact: false }).first()).toBeVisible();
+    const shootingCards = page.locator('.phase-cards');
+    const aristocrat = shootingCards.locator('[data-figure="0-0-0"]');
+    await expect(aristocrat.locator('.profile-stats')).toHaveText('CT4');
+    await expect(aristocrat.locator('.weapon-profile')).toContainText('paire de pistolets de duel');
+    await expect(aristocrat.locator('.weapon-profile')).toContainText('Portée 10″ · Force 4');
+    await expect(shootingCards.locator('[data-side="1"]')).toHaveCount(0);
     await next();
     await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
@@ -58,29 +63,33 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('[aria-current=step]')).toHaveText('Tir');
     await next();
 
-    const cavalry = page.locator('[data-figure="0-1-0"]');
+    let roster = page.locator('.battle-roster');
+    await roster.getByText('Toutes les figurines et leurs états').click();
+    const cavalry = roster.locator('[data-figure="0-1-0"]');
     await cavalry.getByLabel('État').selectOption('out');
     await cavalry.getByLabel('Mis hors de combat par').selectOption('1-0-0');
-    await page.locator('[data-figure="0-0-0"]').getByLabel('Engagé').check();
-    await page.locator('[data-figure="1-0-0"]').getByLabel('Engagé').check();
-    await page.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('stunned');
+    await roster.locator('[data-figure="0-0-0"]').getByLabel('Engagé').check();
+    await roster.locator('[data-figure="1-0-0"]').getByLabel('Engagé').check();
+    await roster.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('stunned');
     await page.getByRole('button', { name: 'Annuler la saisie' }).click();
-    await expect(page.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('ready');
-    await page.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('down');
+    await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('ready');
+    await roster.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('down');
     await context.close();
     context = await launch();
     await context.setOffline(true);
     page = context.pages()[0];
+    roster = page.locator('.battle-roster');
     await page.goto(url);
     await expect(page.getByText('Prêt hors ligne')).toBeVisible();
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await expect(page.locator('.turnbar .eyebrow')).toContainText('Tour 1');
     await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
-    await expect(page.locator('[data-figure="0-1-0"]').getByLabel('État')).toHaveValue('out');
-    await expect(page.locator('[data-figure="0-1-1"]').getByLabel('État')).toHaveValue('ready');
-    await expect(page.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
-    await expect(page.locator('.team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 en mêlée')).toBeVisible();
-    await expect(page.locator('.team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
+    await roster.getByText('Toutes les figurines et leurs états').click();
+    await expect(roster.locator('[data-figure="0-1-0"]').getByLabel('État')).toHaveValue('out');
+    await expect(roster.locator('[data-figure="0-1-1"]').getByLabel('État')).toHaveValue('ready');
+    await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
+    await expect(page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 en mêlée')).toBeVisible();
+    await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 en mêlée')).toBeVisible();
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
 
     await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();
@@ -125,12 +134,21 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     await page.getByRole('button', { name: 'Exemple Reikland' }).click();
     const equipment = page.getByLabel('Équipement', { exact: true }).first();
     await equipment.fill((await equipment.inputValue()) + ', Cauchemar');
+    await page.getByLabel('Équipement', { exact: true }).nth(1).fill('dague');
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
     await page.getByRole('button', { name: 'Commencer la bataille' }).click();
     await page.getByRole('button', { name: 'Phase suivante' }).click();
-    await expect(page.locator('[data-figure="0-0-0"] .rule')).toContainText('est monté sur son Cauchemar');
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toContainText('est monté sur son Cauchemar');
+    await page.getByRole('button', { name: 'Phase suivante' }).click();
+    const shooters = page.locator('.phase-cards');
+    await expect(shooters.locator('[data-figure]')).toHaveCount(1);
+    const fighter = shooters.locator('[data-figure="0-0-0"]');
+    await fighter.getByLabel('Engagé').click();
+    await expect(shooters.getByText('Aucun tireur disponible', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Annuler la saisie' }).click();
+    await expect(fighter.locator('.weapon-profile')).toBeVisible();
   } finally {
     await browser.close();
   }

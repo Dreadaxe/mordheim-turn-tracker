@@ -1,9 +1,11 @@
+import { characteristics, groupStats } from './profiles.js';
+import { rangedWeapon } from './weapons.js';
 import './style.css';
 import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
-import { reminders, ranged, sources, movementSteps, shootingPriority } from './rules.js';
+import { reminders, sources, movementSteps, shootingPriority } from './rules.js';
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
@@ -60,6 +62,9 @@ function editor(slot, side) {
       <label>Effectif <input data-group-field="count" type="number" min="1" max="100" value="${escape(group.count)}"></label>
     </div>
     <label>Équipement <input data-group-field="equipment" value="${escape(group.equipment.join(', '))}"></label>
+    <details><summary>Caractéristiques</summary><div class="stat-fields">${Object.entries(characteristics).map(([key, title]) =>
+      `<label title="${title}">${key}<input data-characteristic="${key}" type="number" step="1" min="0"
+        value="${escape(groupStats(group, roster.faction)[key])}"></label>`).join('')}</div></details>
     <label class="check"><input data-group-field="routCounts" type="checkbox" ${group.routCounts ? 'checked' : ''}> Ses pertes comptent pour la déroute</label>
     <label class="check"><input data-group-field="routParticipant" type="checkbox" ${group.routParticipant !== false ? 'checked' : ''}> Compte dans l’effectif de déroute</label>
     ${group.source ? `<details><summary>Passage source</summary><pre>${escape(group.source)}</pre></details>` : ''}
@@ -111,14 +116,54 @@ function ruleItems(items) {
     `<li><strong>${escape(label)}</strong> — ${escape(text)} ${ref(source)}</li>`).join('');
 }
 
-function figureCard(entry, battle, side) {
+function statBlock(group, faction, keys) {
+  const stats = groupStats(group, faction);
+  return `<dl class="profile-stats">${keys.map(key =>
+    `<div><dt title="${characteristics[key]}">${key}</dt><dd>${escape(stats[key] ?? '—')}</dd></div>`).join('')}</dl>`;
+}
+
+function weaponProfiles(weapons, strength) {
+  return `<div class="weapon-profiles">${weapons.map(weapon => `<section class="weapon-profile">
+    <strong>${escape(weapon.label)}</strong>
+    ${weapon.source ? `<p>Portée <strong>${escape(weapon.range)}</strong> · Force <strong>${escape(
+      weapon.strength === 'Porteur' && strength != null ? strength : weapon.strength)}</strong></p>
+    <p>${escape(weapon.rule)} ${ref(weapon.source)}</p>` : '<p>Profil d’arme non référencé.</p>'}
+  </section>`).join('')}</div>`;
+}
+
+const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['CC', 'F', 'E', 'PV', 'I', 'A']];
+
+function phaseFigures(team, step, current) {
+  return figures(team).map(entry => ({
+    ...entry, weapons: entry.group.equipment.map(rangedWeapon).filter(Boolean)
+  })).filter(({ figure, weapons }) => {
+    if (step === 3) return figure.engaged && figure.state !== 'out';
+    if (!current) return false;
+    if (step === 0) return ['down', 'stunned', 'fleeing'].includes(figure.state);
+    if (step === 1) return !figure.engaged && ['ready', 'down', 'fleeing'].includes(figure.state);
+    return figure.state === 'ready' && !figure.engaged && weapons.length > 0;
+  });
+}
+
+function phaseCards(battle, active, step) {
+  const sides = step === 3 ? [active, 1 - active] : [active];
+  const empty = ['Aucun guerrier à rallier ou à relever.', 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
+  return `<div class="battle-grid phase-cards">${sides.map(side => {
+    const team = battle.teams[side];
+    const entries = phaseFigures(team, step, side === active);
+    return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Récupération des guerriers', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
+      ${step === 3 ? `<p class="muted">${entries.length} en mêlée</p>` : ''}
+      ${entries.length ? entries.map(entry => figureCard(entry, battle, side, true)).join('') : `<p>${empty[step]}</p>`}
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function figureCard(entry, battle, side, contextual = false) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
-  const rangedWeapons = group.equipment.filter(ranged);
+  const faction = battle.teams[side].faction;
   const current = side === activeIndex(battle);
-  const canShoot = current && currentPhase === 2;
   const conditions = new Set([figure.state]);
-  if (rangedWeapons.some(weapon => /pistol/i.test(weapon))) conditions.add('pistol');
   if (/reikland/i.test(battle.teams[side].faction) && /tireur|marksman|marksmen/i.test(group.profile)) conditions.add('reikland');
   if (figure.recoveredAt === Math.floor(battle.step / 4)) conditions.delete('down');
   if (/cavalcade/i.test(battle.teams[side].faction) && /aristocra/i.test(group.profile) &&
@@ -127,20 +172,22 @@ function figureCard(entry, battle, side) {
   }
   if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
-    figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
+    contextual && figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
   const targetEvent = [...battle.events].reverse().find(event => event.type === 'out' && event.target === figure.id && !event.cancelled);
   const opponents = figures(battle.teams[1 - side]).map(({ figure: enemy }) => [enemy.id, enemy.name]);
   return `<div class="figure ${figure.state === 'out' ? 'out' : ''}" data-figure="${figure.id}" data-side="${side}">
     <div class="row-title"><strong>${escape(figure.name)}</strong>${figure.engaged ? '<span class="chip">Engagé</span>' : ''}</div>
+    ${contextual ? `<p class="gear">${escape(group.profile)}</p>${statBlock(group, faction, phaseStats[currentPhase])}` : ''}
     <div class="figure-controls"><label>État <select data-state>${options(states, figure.state)}</select></label>
     <label class="check"><input data-engaged type="checkbox" ${figure.engaged ? 'checked' : ''} ${figure.state === 'out' ? 'disabled' : ''}> Engagé</label></div>
     ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? `<label>Mis hors de combat par <select data-attribution>${options({ '': 'Inconnu', ...Object.fromEntries(opponents) }, targetEvent.by ?? '')}</select></label>` : ''}
-    ${canShoot ? `<p class="gear"><strong>Armes de tir portées</strong> · ${escape(rangedWeapons.join(', ') || 'Aucune reconnue')}</p>
-      ${figure.engaged || figure.state !== 'ready' ? '<p class="gear">Tir indisponible dans cet état.</p>' : ''}` : ''}
-    ${group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
+    ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction).F) : ''}
+    ${contextual && currentPhase === 3 ? `<p class="gear"><strong>Équipement de mêlée</strong> · ${escape(group.equipment.filter(item =>
+      !rangedWeapon(item) || /pistol/i.test(item)).join(' · ') || 'Aucun renseigné')}</p>` : ''}
+    ${!contextual && group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
     ${relevant.map(rule => note(rule.text, rule.source)).join('')}
   </div>`;
 }
@@ -159,6 +206,7 @@ function play(battle) {
     ${button(step === 3 ? 'Passer à l’autre bande' : 'Phase suivante', 'next', 'class="primary"')}</div>
   </section>
   <div class="battle-content">
+  ${step !== 0 ? phaseCards(battle, active, step) : ''}
   <article class="panel phase-notes"><h2>${phases[step]}</h2>
     ${reminders.filter(rule => rule.phase === step && rule.condition === 'always').map(rule => note(rule.text, rule.source)).join('')}
     ${step === 1 ? `<ol class="movement-steps">${movementSteps.map(({ title, items }) => `<li>
@@ -175,15 +223,17 @@ function play(battle) {
       <label>Résultat de déroute <select data-rout>${options({ '': 'À confirmer', réussie: 'Réussie', échouée: 'Échouée', volontaire: 'Volontaire' }, routEvent?.outcome ?? '')}</select></label>` : ''}
       ${ref(sources.psychology)}</div>` : ''}
   </article>
-  <div class="battle-grid">${[active, 1 - active].map(side => {
-    const team = battle.teams[side];
-    return `<article class="panel team"><div class="row-title"><h2>${escape(team.name)}</h2><span class="chip">${side === active ? 'Active' : 'Adverse'}</span></div>
-      ${step === 3 ? `<p class="muted">${figures(team).filter(({ figure }) => figure.engaged).length} en mêlée</p>` : ''}
-      ${team.groups.map(group => `<section class="group"><h3>${escape(group.profile)} <span class="muted">· ${escape(kinds[group.kind])}</span></h3>
-        ${[...group.figures].sort((a, b) => step === 3 ? Number(b.engaged) - Number(a.engaged) : 0)
-          .map(figure => figureCard({ group, figure }, battle, side)).join('')}</section>`).join('')}
-    </article>`;
-  }).join('')}</div>
+  ${step === 0 ? phaseCards(battle, active, step) : ''}
+  <details class="panel battle-roster" data-step="${battle.step}">
+    <summary>Toutes les figurines et leurs états</summary>
+    <div class="battle-grid">${[active, 1 - active].map(side => {
+      const team = battle.teams[side];
+      return `<section class="team"><h2>${escape(team.name)}</h2>
+        ${team.groups.map(group => `<section class="group"><h3>${escape(group.profile)} <span class="muted">· ${escape(kinds[group.kind])}</span></h3>
+          ${group.figures.map(figure => figureCard({ group, figure }, battle, side)).join('')}</section>`).join('')}
+      </section>`;
+    }).join('')}</div>
+  </details>
   <div class="actions end">${button('Terminer la bataille', 'finish')}</div></div>`;
 }
 
@@ -213,8 +263,11 @@ function post(battle) {
 
 function render() {
   const y = window.scrollY;
+  const openRosterStep = app.querySelector('.battle-roster[open]')?.dataset.step;
   app.innerHTML = '<div id="notice" role="status">' + escape(message) + '</div>' +
     (data.battle ? (data.battle.finished ? post(data.battle) : play(data.battle)) : setup());
+  const roster = app.querySelector('.battle-roster');
+  if (roster && roster.dataset.step === openRosterStep) roster.open = true;
   window.scrollTo(0, y);
 }
 
@@ -276,6 +329,13 @@ app.addEventListener('input', ({ target }) => {
     slot.raw = target.value;
   } else if (target.dataset.rosterField) {
     slot.draft[target.dataset.rosterField] = target.value;
+    invalidate(slot, target);
+  } else if (target.dataset.characteristic) {
+    if (!target.validity.valid) return;
+    group.stats ??= {};
+    const key = target.dataset.characteristic;
+    if (target.value === '') delete group.stats[key];
+    else group.stats[key] = Number(target.value);
     invalidate(slot, target);
   } else if (target.dataset.groupField) {
     const key = target.dataset.groupField;

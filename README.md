@@ -34,7 +34,7 @@ Placez le code à la racine du dépôt, sur `main`. Dans **Settings → Pages**,
 3. Déclarez les états et les engagements figurine par figurine. Les joueurs résolvent les dés, les distances, le scénario, les interactions spéciales et l’expérience à la table. Un passage hors de combat propose la liste des adversaires pour saisir l’attribution.
 4. Terminez la bataille, renseignez le résultat, les objectifs et les gains confirmés, puis copiez le bilan ou téléchargez-le.
 
-Les rappels en français sont embarqués. Les liens ouvrent les sources en ligne. Modifiez les entrées `phase`, `condition`, `text` et `source` de `src/rules.js` puis reconstruisez. La couverture comprend les phases, quelques états et armes, le Reikland et l’Aristocrate de la Cavalcade. Le tir détecte les armes par libellé et laisse visible l’équipement complet.
+Les rappels en français sont embarqués. Les liens ouvrent les sources en ligne. Modifiez les entrées `phase`, `condition`, `text` et `source` de `src/rules.js` puis reconstruisez. La couverture comprend les phases, quelques états et armes, le Reikland et l’Aristocrate de la Cavalcade. L’équipement complet reste consultable dans le panneau des figurines.
 
 ## Formats natifs v1
 
@@ -55,3 +55,7 @@ Les champs `teamXp` et `xp` des groupes ou des figurines sont des chaînes déci
 ## Provenance et compatibilité
 
 Voir [la matrice des formats et les sources](COMPATIBILITE.md). Aucun gestionnaire tiers n’a été validé pour reprendre automatiquement le bilan. Le texte peut servir de relevé pour la saisie manuelle.
+
+Les fiches de phase affichent les guerriers concernés et les caractéristiques utiles. Le **Tir** affiche la CT et les armes de tir portées, avec les portées, forces et règles des armes référencées. Les effets de la course, du rechargement et des scénarios se vérifient à la table. Le panneau **Toutes les figurines et leurs états** permet de consulter les deux bandes et de saisir un état même si la figurine est absente de la vue principale.
+
+Une entrée du JSON natif peut définir un objet facultatif `stats` avec les clés `M`, `CC`, `CT`, `F`, `E`, `PV`, `I`, `A`, `Cd` et des entiers positifs ou nuls. Ces valeurs sont modifiables dans l’aperçu et priment sur les profils de base reconnus des deux bandes d’exemple. BitDeathLabs fournit les valeurs importées. Les armes de tir usuelles sont référencées en français et en anglais, avec un renvoi vers leur fiche. [Armes de tir](https://mordheimer.net/docs/weapons-armour/missile) · [Armes à poudre](https://mordheimer.net/docs/weapons-armour/blackpowder)
