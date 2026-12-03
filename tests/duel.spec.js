@@ -188,6 +188,10 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
 
     await nextPhase(page, 'Passer à l’autre bande');
+    const markers = page.locator('.turn-marker');
+    await expect(page.locator('.turn-label')).toContainText('Tour 2 · Bande active');
+    await expect(markers).toHaveCount(2);
+    await expect(markers.last()).toHaveClass('turn-marker current');
     await expect(page.getByText('Test de déroute requis')).toBeVisible();
     await expect(page.getByText('1 perte(s) comptée(s) / 4 participants comptés', { exact: false })).toBeVisible();
     await click(page, 'Étape suivante');
