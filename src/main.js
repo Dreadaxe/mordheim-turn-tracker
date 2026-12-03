@@ -278,7 +278,8 @@ function phaseCards(battle, active, step) {
     const team = battle.teams[side];
     const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Récupération des guerriers', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
-      ${step === 3 ? `<p class="muted">${entries.length} en mêlée</p>` : ''}
+      ${step === 3 ? button(`${entries.length} en mêlée · Modifier`, 'edit-engagements',
+        `class="quiet engagement-link" data-roster-for="${side}" aria-controls="battle-roster"`) : ''}
       ${!entries.length ? `<p>${empty[step]}</p>` : step === 1 && turnStage(battle) === 2 ?
         remainingMovement(entries, battle, side) : entries.map(entry => figureCard(entry, battle, side, true)).join('')}
     </article>`;
@@ -530,7 +531,7 @@ function play(battle) {
   </div>` : ''}
   ${summary ? turnSummary(battle) : showRout ? '' : phaseCards(battle, active, step)}
   ${step === 2 ? shootingTargets(battle, 1 - active) : ''}
-  <details class="panel battle-roster" data-step="${battle.step}">
+  <details id="battle-roster" class="panel battle-roster" data-step="${battle.step}">
     <summary>Toutes les figurines et leurs états</summary>
     <div class="battle-grid">${[active, 1 - active].map(side => {
       const team = battle.teams[side];
@@ -793,6 +794,15 @@ app.addEventListener('click', async event => {
     const detail = document.getElementById(target.getAttribute('aria-controls'));
     detail.hidden = !detail.hidden;
     target.setAttribute('aria-expanded', String(!detail.hidden));
+    return;
+  }
+  if (target.dataset.action === 'edit-engagements') {
+    const roster = document.getElementById('battle-roster');
+    roster.open = true;
+    const field = roster.querySelector(`[data-side="${target.dataset.rosterFor}"] [data-engaged]:enabled`);
+    const focus = field ?? roster.querySelector('summary');
+    focus.focus({ preventScroll: true });
+    focus.scrollIntoView({ block: 'center' });
     return;
   }
   const { slot, row, figure, team } = context(target);
