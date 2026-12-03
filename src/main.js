@@ -3,7 +3,7 @@ import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
 import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
-import { reminders, ranged, sources, movementSteps } from './rules.js';
+import { reminders, ranged, sources, movementSteps, shootingPriority } from './rules.js';
 
 const app = document.querySelector('#app');
 const storageKey = 'carnet-mordheim:v1:' + new URL(import.meta.env.BASE_URL, location.href).pathname;
@@ -106,6 +106,11 @@ function note(text, url) {
   return `<p class="rule">${escape(text)} ${ref(url)}</p>`;
 }
 
+function ruleItems(items) {
+  return items.map(({ label, text, source }) =>
+    `<li><strong>${escape(label)}</strong> — ${escape(text)} ${ref(source)}</li>`).join('');
+}
+
 function figureCard(entry, battle, side) {
   const { group, figure } = entry;
   const currentPhase = phase(battle);
@@ -158,8 +163,12 @@ function play(battle) {
     ${reminders.filter(rule => rule.phase === step && rule.condition === 'always').map(rule => note(rule.text, rule.source)).join('')}
     ${step === 1 ? `<ol class="movement-steps">${movementSteps.map(({ title, items }) => `<li>
       <h3>${escape(title)}</h3>
-      <ul>${items.map(({ label, text, source }) => `<li><strong>${escape(label)}</strong> — ${escape(text)} ${ref(source)}</li>`).join('')}</ul>
+      <ul class="rule-items">${ruleItems(items)}</ul>
     </li>`).join('')}</ol>` : ''}
+    ${step === 2 ? `<section class="shooting-priority">
+      <h3>Priorité des cibles</h3>
+      <ul class="rule-items">${ruleItems(shootingPriority)}</ul>
+    </section>` : ''}
     ${step === 0 ? `<div class="rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
       <p>${check.losses} perte(s) comptée(s) / ${check.initial} participants comptés au départ. Seuil de 25 % à partir de ${check.threshold} perte(s). ${check.excluded ? `${check.excluded} perte(s) exclue(s) par les listes. ` : ''}${check.excludedParticipants ? `${check.excludedParticipants} participant(s) hors calcul. ` : ''}Même les bandes immunisées à la psychologie testent.</p>
       ${check.losses >= check.threshold || routEvent ? `<p>Lancez 2D6 sous le Commandement du chef. S’il est sonné ou hors de combat, utilisez le meilleur Commandement restant parmi les figurines restantes, hors figurines sonnées ou hors de combat. Le Commandement des francs-tireurs ne sert pas au test. ${ref(sources.hired)}</p>

@@ -42,6 +42,11 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('.movement-steps')).toContainText('Se cacher');
     await expect(page.locator('[data-figure="0-0-0"] .rule')).toHaveCount(0);
     await next();
+    const priority = page.locator('.shooting-priority');
+    await expect(priority.getByRole('heading', { name: 'Priorité des cibles' })).toBeVisible();
+    await expect(priority.locator('li strong')).toHaveText([
+      'Cible la plus proche', 'Cible plus facile à toucher', 'Fuite et blessures', 'Grande cible', 'Tir en hauteur'
+    ]);
     await expect(page.getByText('paire de pistolets de duel', { exact: false }).first()).toBeVisible();
     await next();
     await page.getByRole('button', { name: 'Passer à l’autre bande' }).click();

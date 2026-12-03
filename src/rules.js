@@ -11,7 +11,7 @@ export const sources = {
 // Les conditions sont des clés évaluées par le tracker. Les consignes restent consultables hors ligne.
 export const reminders = [
   { phase: 0, condition: 'always', text: 'Commencez par la déroute si elle est requise. Résolvez ensuite les ralliements et la récupération de votre bande.', source: sources.recovery },
-  { phase: 2, condition: 'always', text: 'Vérifiez ligne de vue, portée, couvert et priorité de cible avant de tirer. Les figurines engagées ne tirent pas.', source: sources.shooting },
+  { phase: 2, condition: 'always', text: 'Une figurine engagée ne peut pas tirer. Choisissez d’abord une cible selon la priorité ci-dessous, puis mesurez la portée. Si la cible est hors de portée, le tir est perdu.', source: sources.shooting },
   { phase: 3, condition: 'always', text: 'Les guerriers engagés des deux bandes combattent. Vérifiez l’ordre des attaques, puis les tests « Tout seul » à la fin de la phase de la bande active.', source: sources.combat },
   { phase: 0, condition: 'down', text: 'Confirmez si cette figurine se relève. Elle se déplace à demi-vitesse, ne court ni ne charge, et frappe en dernier ce tour.', source: sources.injury },
   { phase: 0, condition: 'stunned', text: 'Faites passer la figurine de sonnée à terre à la récupération de sa bande.', source: sources.recovery },
@@ -52,4 +52,12 @@ export const movementSteps = [
       { label: 'Se cacher', text: 'Déclarez la figurine cachée et posez un marqueur si elle termine le mouvement dans une position où elle peut se dissimuler. Une figurine qui a couru, fui, chargé ou est sonnée ne peut pas se cacher ce tour.', source: sources.movement + '#hiding' }
     ]
   }
+];
+
+export const shootingPriority = [
+  { label: 'Cible la plus proche', text: 'Tirez sur l’ennemi visible le plus proche parmi les cibles autorisées. Une figurine engagée au corps à corps ne peut pas être prise pour cible.', source: sources.shooting + '#closest-target' },
+  { label: 'Cible plus facile à toucher', text: 'Vous pouvez choisir un ennemi plus éloigné s’il est plus facile à toucher. Par exemple, un ennemi à découvert peut être plus facile à atteindre qu’un ennemi plus proche derrière un couvert.', source: sources.shooting + '#closest-target' },
+  { label: 'Fuite et blessures', text: 'Vous pouvez tirer sur les ennemis en fuite, à terre ou sonnés, ou les ignorer pour viser un autre ennemi.', source: sources.shooting + '#closest-target' },
+  { label: 'Grande cible', text: 'Vous pouvez toujours choisir une Grande cible visible et autorisée, même si elle est plus éloignée ou à couvert.', source: sources.shooting + '#closest-target' },
+  { label: 'Tir en hauteur', text: 'À plus de 2 pouces au-dessus de la table, vous pouvez choisir la cible visible autorisée de votre choix. Si des ennemis pouvant être pris pour cible sont visibles dans le même bâtiment, vous devez viser l’un d’eux.', source: sources.shooting + '#shooting-from-an-elevated-position' }
 ];
