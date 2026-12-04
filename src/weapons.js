@@ -11,7 +11,7 @@ const weapons = [
   missile(['arc elfique', 'arc elfe', 'elf bow'], 36, '3', 'elf-bow', 'Sauvegarde −1.'),
   missile(['arbalete', 'crossbow'], 30, '4', 'crossbow', 'Mouvement ou tir.'),
   missile(['arbalete a repetition', 'repeater crossbow'], 24, '3', 'repeater-crossbow', 'Deux tirs possibles, chacun à −1 pour toucher.'),
-  missile(['pistolet-arbalete', 'pistolet arbalete', 'crossbow pistol'], 10, '4', 'crossbow-pistol', 'Peut aussi tirer au corps à corps.'),
+  missile(['pistolet-arbalete', 'pistolet arbalete', 'crossbow pistol'], 10, '4', 'crossbow-pistol', 'Peut aussi tirer au corps-à-corps.'),
   missile(['fronde', 'sling'], 18, '3', 'sling', 'Deux tirs à 9″ maximum si immobile, chacun à −1 pour toucher.'),
   missile(['javelot', 'javelots', 'javelin', 'javelins'], 8, 'Porteur', 'javelins', 'Arme de jet.'),
   missile(['couteau de jet', 'couteaux de jet', 'etoiles de jet', 'throwing knives', 'throwing stars', 'throwing knives/stars'], 6, 'Porteur', 'throwing-knives/stars', 'Ignore les pénalités de portée et de mouvement.', { ignoresLongRange: true }),
