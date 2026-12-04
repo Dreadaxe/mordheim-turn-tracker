@@ -1,3 +1,4 @@
+import { scenarioPreset } from './scenario-presets.js';
 import { woundThreshold } from './wounds.js';
 import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
 import { groupTurnTests, turnTests } from './turn-tests.js';
@@ -123,6 +124,21 @@ function navigation(previous, next) {
   </nav>`;
 }
 
+const scenarioNoteFields = ['briefing', 'deployment', 'scenarioXp'];
+
+function selectScenario(path) {
+  const previous = data.scenarioPath ?? '';
+  if (previous === path) return;
+  data.scenarioNotes ??= {};
+  data.scenarioNotes[previous] = Object.fromEntries(
+    ['scenario', ...scenarioNoteFields].map(key => [key, data[key] ?? ''])
+  );
+  data.scenarioPath = path;
+  const notes = data.scenarioNotes[path] ?? scenarioPreset(path);
+  data.scenario = scenarioTitles.get(path) ?? notes?.scenario ?? '';
+  for (const key of scenarioNoteFields) data[key] = notes?.[key] ?? '';
+}
+
 function setupDecision(step) {
   const names = data.slots.map(slot => escape(slot.roster?.name ?? slot.draft?.name ?? 'Bande'));
   if (step === 1) return `<section class="panel setup-decision">
@@ -138,6 +154,8 @@ function setupDecision(step) {
     </select></label>
     <label>Scénario <input data-setup="scenario" placeholder="Nom du scénario" value="${escape(data.scenario)}"></label>
     <label>Objectif ou condition de victoire <textarea data-setup="briefing" rows="3">${escape(data.briefing)}</textarea></label>
+    <label>Obtention de l’XP <textarea data-setup="scenarioXp" rows="4">${escape(data.scenarioXp)}</textarea></label>
+    ${scenarioTitles.has(data.scenarioPath) && !scenarioPreset(data.scenarioPath) ? '<p class="muted">Consultez la fiche pour remplir les consignes de ce scénario.</p>' : ''}
     <a data-scenario-source target="_blank" rel="noopener noreferrer"
       href="${escape(scenarioSource(data.scenarioPath))}">${scenarioTitles.has(data.scenarioPath) ? 'Consulter la fiche du scénario' : 'Consulter l’index des scénarios'}</a>
   </section>`;
@@ -540,6 +558,7 @@ function turnSummary(battle) {
   ${battle.scenario ? `<h3>${escape(battle.scenario)}</h3>` : ''}
   ${battle.scenarioSource ? ref(battle.scenarioSource) : ''}
   ${battle.briefing ? `<p class="briefing">${escape(battle.briefing)}</p>` : ''}
+  ${battle.scenarioXp ? `<details${battle.finished ? ' open' : ''}><summary>Obtention de l’XP</summary><p class="briefing">${escape(battle.scenarioXp)}</p></details>` : ''}
   ${battle.deployment ? `<details><summary>Notes de déploiement</summary><p class="briefing">${escape(battle.deployment)}</p></details>` : ''}
   </section>`;
 }
@@ -574,6 +593,16 @@ function play(battle) {
   const substep = turnStage(battle);
   const last = substep === turnStages[step].length - 1;
   const showRout = step === 0 && substep === 0;
+  const routMode = battle.routMode ?? 'standard';
+  const noRoutTest = ['none', 'voluntary'].includes(routMode);
+  const routRequired = !noRoutTest && check.losses >= check.threshold;
+  const recoveryRules = showRout && noRoutTest ? [
+    { label: 'Appliquer le scénario', text: routMode === 'none' ? 'Ce scénario se joue sans déroute.' : 'Ce scénario permet uniquement la déroute volontaire.' },
+    recoverySteps[0].at(-1)
+  ] : recoverySteps[substep];
+  const routOptions = { '': 'À confirmer' };
+  if (routMode !== 'voluntary') Object.assign(routOptions, { réussie: 'Réussie', échouée: 'Échouée' });
+  if (!['forced', 'manual-forced'].includes(routMode)) routOptions.volontaire = 'Volontaire';
   const summary = step === 3 && substep === 1;
   return `<div class="battle-shell tone-${step}"><section class="turnbar">
     <div class="turn-head"><div><p class="eyebrow turn-label"><span>Tour ${turn} · Bande active</span>
@@ -588,7 +617,7 @@ function play(battle) {
   <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
   <details class="panel phase-notes" data-position="${battle.step}-${substep}">
     <summary>Règles de cette étape</summary>
-    ${step === 0 ? `<ul class="rule-items">${ruleItems(recoverySteps[substep])}</ul>` : ''}
+    ${step === 0 ? `<ul class="rule-items">${ruleItems(recoveryRules)}</ul>` : ''}
     ${step === 1 ? `<ul class="rule-items movement-steps">${ruleItems(movementSteps[substep])}</ul>` : ''}
     ${step === 2 ? `<ul class="rule-items">
       ${ruleItems(shootingSteps.slice(0, 1))}
@@ -599,12 +628,16 @@ function play(battle) {
     </ul>` : ''}
     ${step === 3 ? `<ul class="rule-items">${ruleItems(combatSteps[substep])}</ul>` : ''}
   </details>
-    ${showRout ? `<section class="panel rout"><strong>${check.losses >= check.threshold ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
-      <p>${check.losses} perte(s) comptée(s) / ${check.initial} participants comptés au départ. Seuil de 25 % à partir de ${check.threshold} perte(s). ${check.excluded ? `${check.excluded} perte(s) exclue(s) par les listes. ` : ''}${check.excludedParticipants ? `${check.excludedParticipants} participant(s) hors calcul. ` : ''}Même les bandes immunisées à la psychologie testent.</p>
-      ${check.losses >= check.threshold || routEvent ? `<p>Lancez 2D6 sous le Commandement du chef. S’il est sonné ou hors de combat, utilisez le meilleur Commandement restant parmi les figurines restantes, hors figurines sonnées ou hors de combat. Le Commandement des francs-tireurs ne sert pas au test. ${ref(sources.hired)}</p>
-      <label>Résultat de déroute <select data-rout>${options({ '': 'À confirmer', réussie: 'Réussie', échouée: 'Échouée', volontaire: 'Volontaire' }, routEvent?.outcome ?? '')}</select></label>` : ''}
-      ${ref(sources.psychology)}</section>` : ''}
-  ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
+  ${showRout ? `<section class="panel rout">
+    ${routMode === 'none' ? '<strong>Ce scénario se joue sans déroute.</strong>' :
+      routMode === 'voluntary' ? '<strong>Seule la déroute volontaire est prévue dans ce scénario.</strong>' :
+      `<strong>${routRequired ? 'Test de déroute requis' : 'Seuil de déroute non atteint'}</strong>
+      <p>${check.losses} perte(s) comptée(s) / ${check.initial} participants comptés au départ. Seuil de 25 % à partir de ${check.threshold} perte(s). ${check.excluded ? `${check.excluded} perte(s) exclue(s) par les listes. ` : ''}${check.excludedParticipants ? `${check.excludedParticipants} participant(s) hors calcul. ` : ''}Même les bandes immunisées à la psychologie testent.</p>`}
+    ${routRequired ? `<p>Lancez 2D6 sous le Commandement du chef. S’il est sonné ou hors de combat, utilisez le meilleur Commandement restant parmi les figurines restantes, hors figurines sonnées ou hors de combat. Le Commandement des francs-tireurs ne sert pas au test. ${ref(sources.hired)}</p>` : ''}
+    ${routRequired || routEvent || routMode === 'voluntary' ? `<label>Résultat de déroute <select data-rout>${options(routOptions, routEvent?.outcome ?? '')}</select></label>` : ''}
+    ${ref(sources.psychology)}
+  </section>` : ''}
+  ${showRout && (!routRequired || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
   ${step === 2 || step === 3 && !summary ? woundGuide(step) : ''}
   ${step === 3 && !summary ? `<div class="combat-rule">
     <button type="button" class="quiet" popovertarget="all-alone-rule">Seul contre Tous ⓘ</button>
@@ -636,7 +669,7 @@ function post(battle) {
   const xp = value => `type="number" min="0" step="1" value="${escape(value)}" placeholder="—"`;
   return `<div class="intro"><p class="eyebrow">Après-bataille · Tour ${round(battle)}</p><h1>Bilan de bataille</h1>
     <p>Vérifiez les faits et saisissez les gains d’expérience confirmés à la table.</p></div>
-    ${battle.briefing || battle.deployment ? turnSummary(battle) : ''}
+    ${battle.briefing || battle.deployment || battle.scenarioXp ? turnSummary(battle) : ''}
     ${turnTimes(battle)}
     <div class="battle-grid">${battle.teams.map((team, side) => `<article class="panel" data-side="${side}">
       <h2>${escape(team.name)}</h2><p>${figures(team).length} participants · ${figures(team).filter(({ figure }) => figure.state === 'out').length} hors de combat</p>
@@ -842,8 +875,7 @@ app.addEventListener('change', async ({ target }) => {
   const { slot, figure } = context(target);
   const battle = data.battle;
   if (target.matches('[data-scenario-catalog]')) {
-    data.scenarioPath = scenarioTitles.has(target.value) ? target.value : '';
-    if (data.scenarioPath) data.scenario = scenarioTitles.get(data.scenarioPath);
+    selectScenario(scenarioTitles.has(target.value) ? target.value : '');
   } else if (target.type === 'file') {
     const file = target.files[0];
     if (!file) return;
@@ -871,10 +903,16 @@ app.addEventListener('change', async ({ target }) => {
       if (target.value) current.events.push({ ...eventBase(current), type: 'rout', outcome: target.value, ...rout(current.teams[activeIndex(current)]) });
       if (['échouée', 'volontaire'].includes(target.value)) {
         const active = activeIndex(battle);
-        current.teams[active].result = 'loss';
-        current.teams[1 - active].result = 'win';
-        pauseTurnClock(current.turnClock);
-        current.finished = true;
+        if (current.routMode === 'manual') {
+          message = 'Déroute consignée. Appliquez les conditions de fin de partie du scénario à la table.';
+        } else {
+          if (current.routMode !== 'manual-forced') {
+            current.teams[active].result = 'loss';
+            current.teams[1 - active].result = 'win';
+          }
+          pauseTurnClock(current.turnClock);
+          current.finished = true;
+        }
       }
     });
   } else return;
@@ -948,10 +986,12 @@ app.addEventListener('click', async event => {
       if (scenarioTitles.has(data.scenarioPath)) data.battle.scenarioSource = scenarioSource(data.scenarioPath);
       data.battle.briefing = data.briefing ?? '';
       data.battle.deployment = data.deployment ?? '';
+      data.battle.scenarioXp = data.scenarioXp ?? '';
+      data.battle.routMode = scenarioPreset(data.scenarioPath)?.routMode ?? 'standard';
       window.scrollTo(0, 0);
       break;
     case 'next':
-      if (phase(battle) === 0 && battle.step === battle.furthestStep) {
+      if (phase(battle) === 0 && battle.step === battle.furthestStep && !['none', 'voluntary'].includes(battle.routMode)) {
         const check = rout(battle.teams[activeIndex(battle)]);
         if (check.losses >= check.threshold && !battle.events.some(e => e.type === 'rout' && e.step === battle.step)) {
           message = 'Confirmez le résultat du test de déroute avant de passer au ralliement et aux blessures.';

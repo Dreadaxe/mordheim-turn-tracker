@@ -42,6 +42,7 @@ export function report(battle) {
     ...(battle.scenarioSource ? { scenarioSource: battle.scenarioSource } : {}),
     ...(battle.briefing ? { briefing: battle.briefing } : {}),
     ...(battle.deployment ? { deployment: battle.deployment } : {}),
+    ...(battle.scenarioXp ? { scenarioXp: battle.scenarioXp } : {}),
     round: round(battle), finished: battle.finished, teams: battle.teams, events: battle.events
   };
 }
@@ -52,6 +53,7 @@ export function reportText(battle) {
   const lines = [battle.scenario || 'Bataille de Mordheim', `Tour ${round(battle)}`, ''];
   if (battle.briefing) lines.push(`Objectif du scénario · ${battle.briefing}`, '');
   if (battle.deployment) lines.push(`Déploiement · ${battle.deployment}`, '');
+  if (battle.scenarioXp) lines.push(`Obtention de l’XP · ${battle.scenarioXp}`, '');
   const xp = value => value !== '' ? ` · XP confirmée : ${value}` : '';
   for (const team of battle.teams) {
     lines.push(`${team.name} — ${results[team.result]}${xp(team.teamXp)}`, `Participants : ${figures(team).length}`,

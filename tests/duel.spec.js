@@ -55,10 +55,18 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Escarmouche (Skirmish)' });
     await expect(page.getByLabel('Scénario', { exact: true })).toHaveValue('Escarmouche');
     await expect(page.getByRole('link', { name: 'Consulter la fiche du scénario' })).toHaveAttribute('href', /grande-librairie-de-mordheim\/scenarios\/escarmouche$/);
+    await expect(page.getByLabel('Objectif ou condition de victoire')).toHaveValue(/déroute/);
+    await expect(page.getByLabel('Obtention de l’XP')).toHaveValue(/chef de la bande victorieuse/);
+    await page.getByLabel('Objectif ou condition de victoire').fill('Déroute adverse');
+    await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Prospection (Wyrdstone Hunt)' });
+    await expect(page.getByLabel('Obtention de l’XP')).toHaveValue(/fragment de pierre magique/);
+    await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Escarmouche (Skirmish)' });
+    await expect(page.getByLabel('Objectif ou condition de victoire')).toHaveValue('Déroute adverse');
     await page.getByLabel('Scénario', { exact: true }).fill('Escarmouche');
     await expect(page.getByRole('link', { name: 'Consulter l’index des scénarios' })).toHaveAttribute('href', /#list-of-scenarios$/);
     await page.getByLabel('Objectif ou condition de victoire').fill('Déroute adverse');
     await click(page, 'Continuer');
+    await expect(page.getByLabel('Zones, ordre ou particularités du déploiement')).toHaveValue(/8ps ou moins de bords opposés/);
     await page.getByLabel('Zones, ordre ou particularités du déploiement').fill('Bords opposés');
     await click(page, 'Continuer');
     await expect(page.getByRole('radio', { name: 'La Cavalcade Maudite' })).toBeChecked();
@@ -264,6 +272,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
       const download = await completed;
       const content = await readFile(await download.path(), 'utf8');
       expect(content).toContain('Tenir la place du marché');
+      expect(content).toContain('chef de la bande victorieuse');
       if (format === 'JSON') {
         const bilan = JSON.parse(content);
         expect(bilan.briefing).toBe('Déroute adverse');
@@ -300,8 +309,14 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
-    for (let i = 0; i < 3; i++) await click(page, 'Continuer');
+    await click(page, 'Continuer');
+    await page.getByLabel('Catalogue de scénarios').selectOption({ label: 'Occupation (Occupy)' });
+    await expect(page.getByLabel('Objectif ou condition de victoire')).toHaveValue(/8 tours/);
+    await click(page, 'Continuer');
+    await click(page, 'Continuer');
     await click(page, 'Commencer la bataille');
+    await expect(page.getByText('Seule la déroute volontaire est prévue dans ce scénario.')).toBeVisible();
+    await expect(page.getByLabel('Résultat de déroute').locator('option')).toHaveText(['À confirmer', 'Volontaire']);
     const turnTests = page.locator('.turn-tests');
     await expect(turnTests).toContainText('Stupidité');
     await expect(turnTests).toContainText('Comte Vesper · Cd 8');
