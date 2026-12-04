@@ -1,7 +1,7 @@
 import { meleeHitThreshold } from '../src/combat.js';
 import { woundThreshold } from '../src/wounds.js';
 import { startTurnClock, advanceTurnClock, pauseTurnClock, elapsedTurn, formatTurnTime } from '../src/turn-clock.js';
-import { defensiveSaves, meleeWeapon } from '../src/melee.js';
+import { defensiveSaves, meleeAttackRows, meleeWeapon } from '../src/melee.js';
 import { rangedWeapon, shotThresholds } from '../src/weapons.js';
 import { groupTurnTests } from "../src/turn-tests.js";
 import test from 'node:test';
@@ -149,4 +149,14 @@ test('la touche en mêlée distingue CC supérieure, égale, double et plus du d
   assert.equal(meleeHitThreshold(3, 3), 4);
   assert.equal(meleeHitThreshold(2, 4), 4);
   assert.equal(meleeHitThreshold(2, 5), 5);
+});
+
+test('la dague n’ajoute une attaque qu’avec une arme compatible', () => {
+  const dagger = meleeWeapon('Dague', 3);
+  const sword = meleeWeapon('épée', 3);
+  const flail = meleeWeapon('fléau', 3);
+  assert.deepEqual(meleeAttackRows([dagger, sword], 2).map(row => [row.label, row.attacks]), [['épée', 2], ['Dague', '+1']]);
+  assert.deepEqual(meleeAttackRows([sword], 2, dagger).map(row => row.attacks), [2, '+1']);
+  assert.deepEqual(meleeAttackRows([flail, dagger], 2).map(row => row.attacks), [2, 2]);
+  assert.deepEqual(meleeAttackRows([dagger], 2).map(row => row.attacks), [2]);
 });

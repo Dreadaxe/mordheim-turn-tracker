@@ -1,7 +1,7 @@
 import { meleeHitThreshold } from './combat.js';
 import { scenarioPreset } from './scenario-presets.js';
 import { woundThreshold } from './wounds.js';
-import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
+import { defensiveSaves, isArmour, meleeAttackRows, meleeWeapon } from './melee.js';
 import { groupTurnTests, turnTests } from './turn-tests.js';
 import { scenarioGroups, scenarioIndex, scenarioSource, scenarioTitles } from './scenarios.js';
 import { characteristics, groupStats } from './profiles.js';
@@ -471,19 +471,37 @@ function hasCauchemar(group, faction) {
     group.equipment.some(item => /^(?:cauchemar|nightmare)(?:\s*\((?:cauchemar|nightmare)\))?$/i.test(item.trim()));
 }
 
-function meleeLoadout(group, stats) {
-  const weapons = group.equipment.map(item => meleeWeapon(item, stats.F)).filter(Boolean);
+function meleeLoadout(group, stats, figure) {
+  const equipment = group.equipment.map(item => ({ item, weapon: meleeWeapon(item, stats.F) }));
+  const weapons = equipment.flatMap(({ weapon }) => weapon ? [weapon] : []);
   const armour = group.equipment.filter(isArmour);
-  const other = group.equipment.filter(item => !isArmour(item) && !meleeWeapon(item, stats.F) && !rangedWeapon(item));
+  const other = equipment.filter(({ item, weapon }) => !weapon && !isArmour(item) && !rangedWeapon(item)).map(({ item }) => item);
+  const canAddDagger = weapons.some(weapon => weapon.pairsWithDagger) && !weapons.some(weapon => weapon.dagger);
+  const freeDagger = canAddDagger && figure.useFreeDagger ? meleeWeapon('Dague', stats.F) : null;
+  const rows = meleeAttackRows(weapons, stats.A, freeDagger);
+  const hasAdditional = rows.some(weapon => weapon.role === 'Arme supplémentaire');
   return `<div class="melee-loadout">
     ${armour.length ? `<p class="gear"><strong>Protection</strong> · ${escape(armour.join(' · '))}</p>` : ''}
     <div class="melee-base">${['I', 'A', 'CC', 'F'].map(key =>
       `<span title="${characteristics[key]}">${key} <strong>${escape(stats[key] ?? '—')}</strong></span>`).join('')}</div>
-    ${weapons.length ? `<ul class="melee-weapons">${weapons.map(weapon => `<li>
-      <div class="melee-weapon-line"><strong>${escape(weapon.label)}</strong><span>F ${escape(weapon.force)}</span>
-      ${weapon.extra ? `<span>${escape(weapon.extra)}</span>` : ''}</div>
-      <p class="gear">${escape(weapon.rule)} ${ref(weapon.source)}</p>
-    </li>`).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de mêlée référencé.</p>'}
+    ${canAddDagger ? `<label class="check melee-dagger"><input type="checkbox" data-free-dagger
+      ${figure.useFreeDagger ? 'checked' : ''}> Utiliser la dague gratuite</label>` : ''}
+    ${rows.length ? `<ul class="melee-weapons">${rows.map((weapon, index) => {
+      const ruleId = `melee-weapon-${figure.id}-${index}`;
+      const skill = weapon.usesShootingSkill ? 'CT' : 'CC';
+      return `<li>
+        <div class="melee-weapon-line">
+          <button type="button" class="rule-term" popovertarget="${ruleId}">${escape(weapon.label)}</button>
+          <span>${weapon.extra ? escape(weapon.attacks) : `A ${escape(weapon.attacks ?? '—')}`}</span>
+          <span>${skill} ${escape(stats[skill] ?? '—')}</span><span>F ${escape(weapon.force)}</span>
+          ${weapon.role ? `<small>${weapon.role}</small>` : ''}
+        </div>
+        <div popover id="${ruleId}" class="panel rule-popover" aria-label="${escape(weapon.label)}">
+          <h3>${escape(weapon.label)}</h3><p>${escape(weapon.rule)} ${ref(weapon.source)}</p>
+        </div>
+      </li>`;
+    }).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de mêlée référencé.</p>'}
+    ${hasAdditional ? `<p class="gear">Exemple avec deux armes à une main. Tu peux inverser l’arme de l’attaque supplémentaire. Une main qui manie la dague ne porte pas de bouclier. ${ref(sources.combat + '#fighting-with-two-weapons')}</p>` : ''}
     ${other.length ? `<p class="gear">Autre équipement · ${escape(other.join(' · '))}</p>` : ''}
   </div>`;
 }
@@ -529,7 +547,7 @@ function figureCard(entry, battle, side, contextual = false) {
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? lossAttribution(battle, side, targetEvent) : ''}
     ${contextual && currentPhase === 2 ? weaponProfiles(entry.weapons, groupStats(group, faction), figure.id) : ''}
-    ${contextual && currentPhase === 3 ? woundControls(figure, groupStats(group, faction).PV) + meleeLoadout(group, groupStats(group, faction)) : ''}
+    ${contextual && currentPhase === 3 ? woundControls(figure, groupStats(group, faction).PV) + meleeLoadout(group, groupStats(group, faction), figure) : ''}
     ${!contextual && group.equipment.length ? `<p class="gear">${escape(group.equipment.join(' · '))}</p>` : ''}
     ${relevant.map(rule => note(rule.text, rule.source)).join('')}
   </div>`;
@@ -942,6 +960,8 @@ app.addEventListener('change', async ({ target }) => {
         event.by = target.value || null;
       }
     });
+  } else if (battle && figure && target.matches('[data-free-dagger]')) {
+    commit(() => { figure.useFreeDagger = target.checked; });
   } else if (target.matches('[data-rout]')) {
     commit(current => {
       current.events = current.events.filter(e => e.type !== 'rout' || e.step !== current.step);

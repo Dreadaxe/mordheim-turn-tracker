@@ -2,10 +2,10 @@ import { rangedWeapon } from './weapons.js';
 
 const rules = 'https://mordheimer.net/docs/weapons-armour/close-combat#';
 const catalogue = [
-  { aliases: ['dague', 'dagger'], anchor: 'dagger', modifier: 0, rule: 'Donne +1 à la sauvegarde adverse, ou une sauvegarde de 6+ si elle n’en a pas.' },
-  { aliases: ['epee', 'sword'], anchor: 'sword', modifier: 0, rule: 'Parade.' },
-  { aliases: ['hache', 'axe'], anchor: 'axe', modifier: 0, rule: 'Modificateur de sauvegarde supplémentaire de −1.' },
-  { aliases: ['massue', 'masse', 'marteau', 'club', 'mace', 'hammer'], anchor: 'club,-mace-or-hammer', modifier: 0, rule: 'Contondant : un résultat de 2 à 4 sur le jet de dégâts met la cible sonnée.' },
+  { aliases: ['dague', 'dagger'], anchor: 'dagger', pairsWithDagger: true, modifier: 0, rule: 'Donne +1 à la sauvegarde adverse, ou une sauvegarde de 6+ si elle n’en a pas.' },
+  { aliases: ['epee', 'sword'], anchor: 'sword', pairsWithDagger: true, modifier: 0, rule: 'Parade.' },
+  { aliases: ['hache', 'axe'], anchor: 'axe', pairsWithDagger: true, modifier: 0, rule: 'Modificateur de sauvegarde supplémentaire de −1.' },
+  { aliases: ['massue', 'masse', 'marteau', 'club', 'mace', 'hammer'], anchor: 'club,-mace-or-hammer', pairsWithDagger: true, modifier: 0, rule: 'Contondant : un résultat de 2 à 4 sur le jet de dégâts met la cible sonnée.' },
   { aliases: ['lance', 'spear'], anchor: 'spear', modifier: 0, rule: 'Frappe en premier au premier round. Bouclier ou rondache seulement dans l’autre main. +1 F en charge montée.' },
   { aliases: ['hallebarde', 'halberd'], anchor: 'halberd', modifier: 1, rule: 'À deux mains.' },
   { aliases: ['arme a deux mains', 'double-handed weapon', 'great weapon'], anchor: 'double-handed-weapon', modifier: 2, rule: 'À deux mains. Frappe en dernier, même en charge.' },
@@ -22,12 +22,12 @@ export function meleeWeapon(label, strength) {
   const match = catalogue.find(profile => profile.aliases.includes(normalize(label)));
   if (match) {
     const force = strength == null ? (match.modifier ? `Porteur +${match.modifier}` : 'Porteur') : strength + match.modifier;
-    return { label, force, rule: match.rule, source: rules + match.anchor };
+    return { label, force, rule: match.rule, source: rules + match.anchor, dagger: match.anchor === 'dagger', pairsWithDagger: match.pairsWithDagger };
   }
   const ranged = rangedWeapon(label);
   if (!ranged?.source) return null;
   if (ranged.source.endsWith('#crossbow-pistol')) {
-    return { label, force: 4, extra: '1 tir · −2 pour toucher (CT)', rule: 'Tir avant les coups du premier round, en plus des attaques de mêlée.', source: ranged.source };
+    return { label, force: 4, usesShootingSkill: true, extra: '1 tir · −2 pour toucher', rule: 'Tir avant les coups du premier round, en plus des attaques de mêlée.', source: ranged.source };
   }
   if (!ranged.source.endsWith('#pistol') && !ranged.source.endsWith('#duelling-pistol')) return null;
   const pair = /^(?:paire de |pair of |brace of )/.test(normalize(label));
@@ -36,6 +36,21 @@ export function meleeWeapon(label, strength) {
     rule: `${ranged.hitBonus ? '+1 pour toucher. ' : ''}Sauvegarde −2.${pair ? '' : ' Une fois par combat.'}`,
     source: ranged.source
   };
+}
+
+export function meleeAttackRows(weapons, attacks, freeDagger = null) {
+  const dagger = weapons.find(weapon => weapon.dagger) ?? freeDagger;
+  const primary = weapons.find(weapon => weapon.pairsWithDagger && !weapon.dagger);
+  if (!dagger || !primary) return weapons.map(weapon => ({
+    ...weapon, attacks: weapon.extra ?? attacks, role: weapons.length > 1 ? 'Option' : ''
+  }));
+
+  const rows = [
+    { ...primary, attacks, role: 'Arme principale' },
+    { ...dagger, attacks: '+1', role: 'Arme supplémentaire' }
+  ];
+  return rows.concat(weapons.filter(weapon => weapon !== primary && weapon !== dagger).map(weapon =>
+    ({ ...weapon, attacks: weapon.extra ?? attacks, role: 'Option' })));
 }
 
 const armourSaves = new Map([

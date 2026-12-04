@@ -336,3 +336,8 @@ button.charge-trigger {
 .campaign-guide { margin-block: .75rem }
 .campaign-guide .check { margin-block: 0; min-height: 36px }
 .campaign-guide li > p { margin-block: .15rem .5rem }
+
+.melee-weapon-line { gap: .15rem .55rem; font-variant-numeric: tabular-nums }
+.melee-weapon-line .rule-term { font-weight: 700 }
+.melee-weapon-line small { color: var(--muted) }
+.melee-dagger { margin-block: .2rem; min-height: 34px }
