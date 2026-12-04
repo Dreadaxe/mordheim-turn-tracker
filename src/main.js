@@ -72,17 +72,13 @@ function editor(slot, side) {
     <details><summary>Caractéristiques</summary><div class="stat-fields">${Object.entries(characteristics).map(([key, title]) =>
       `<label title="${title}">${key}<input data-characteristic="${key}" type="number" step="1" min="0"
         value="${escape(groupStats(group, roster.faction)[key])}"></label>`).join('')}</div></details>
-    <details class="rout-exception">
-      <summary>Exception de déroute${group.routCounts === false || group.routParticipant === false ? ' · appliquée' : ''}</summary>
-      <p>Par défaut, la figurine et sa perte comptent. Cochez une exclusion si une règle spéciale le prévoit.</p>
-      <label class="check"><input data-group-field="routCounts" type="checkbox" ${group.routCounts === false ? 'checked' : ''}> Exclure ses pertes du calcul de déroute</label>
-      <label class="check"><input data-group-field="routParticipant" type="checkbox" ${group.routParticipant === false ? 'checked' : ''}> Exclure la figurine de l’effectif de déroute</label>
-    </details>
-    <details><summary>Tests de début de tour${groupTurnTests(group, roster.faction).length ? ' · prévus' : ''}</summary>
-      ${Object.entries(turnTests).map(([key, { label }]) => `<label class="check">
-        <input type="checkbox" data-turn-test="${key}" ${groupTurnTests(group, roster.faction).includes(key) ? 'checked' : ''}> ${label}
-      </label>`).join('')}
-    </details>
+    ${[
+      ...(group.routParticipant === false ? ['Hors de l’effectif de déroute'] :
+        group.routCounts === false ? ['Pertes ignorées pour la déroute'] : []),
+      ...groupTurnTests(group, roster.faction).map(key => turnTests[key].label)
+    ].map(label => `<span class="chip">${escape(label)}</span>`).join(' ')}
+    ${group.specialRules?.length ? `<details><summary>Règles spéciales de la liste</summary>
+      <ul>${group.specialRules.map(rule => `<li>${escape(rule)}</li>`).join('')}</ul></details>` : ''}
     ${group.source ? `<details><summary>Passage source</summary><pre>${escape(group.source)}</pre></details>` : ''}
   </div>`;
   return `<section class="editor" aria-label="Aperçu bande ${side + 1}">
@@ -847,19 +843,9 @@ app.addEventListener('input', ({ target }) => {
     if (target.value === '') delete group.stats[key];
     else group.stats[key] = Number(target.value);
     invalidate(slot, target);
-  } else if (target.dataset.turnTest) {
-    const tests = new Set(groupTurnTests(group, slot.draft.faction));
-    if (target.checked) tests.add(target.dataset.turnTest);
-    else tests.delete(target.dataset.turnTest);
-    group.turnTests = [...tests];
-    target.closest('details').querySelector('summary').textContent = tests.size ? 'Tests de début de tour · prévus' : 'Tests de début de tour';
-    invalidate(slot, target);
   } else if (target.dataset.groupField) {
     const key = target.dataset.groupField;
-    group[key] = { count: Number(target.value), equipment: equipmentList(target.value), routCounts: !target.checked, routParticipant: !target.checked }[key] ?? target.value;
-    const exception = target.closest('.rout-exception');
-    if (exception) exception.querySelector('summary').textContent = group.routCounts === false || group.routParticipant === false
-      ? 'Exception de déroute · appliquée' : 'Exception de déroute';
+    group[key] = { count: Number(target.value), equipment: equipmentList(target.value) }[key] ?? target.value;
     target.closest('.slot').querySelector('[data-count]').textContent = cardCount(total(slot.draft));
     invalidate(slot, target);
   } else if (target.dataset.setup) {

@@ -163,3 +163,27 @@ test('la dague n’ajoute une attaque qu’avec une arme compatible', () => {
   assert.deepEqual(meleeAttackRows([sword, dagger, meleeWeapon('hache', 3)], 2).map(row => row.attacks), [2, '+1', '—']);
   assert.deepEqual(meleeAttackRows([dagger], 2).map(row => row.attacks), [2]);
 });
+
+test('les règles de la liste déterminent les exclusions et les tests sans modifier l’équipement', () => {
+  const roster = parseRoster(`Bande
+Héros
+- Avant-garde : épée
+  Règles spéciales :
+  - Stupidité : test au début du tour.
+  - Ne compte pas dans l’effectif de déroute.
+Hommes de main
+- 2x Guetteurs : arc ; Règles spéciales : Animosité ; Ses pertes ne comptent pas pour le test de déroute.`);
+  const [hero, scouts] = roster.groups;
+  assert.deepEqual(hero.equipment, ['épée']);
+  assert.deepEqual(scouts.equipment, ['arc']);
+  assert.deepEqual(groupTurnTests(hero), ['stupidity']);
+  assert.deepEqual(groupTurnTests(scouts), ['animosity']);
+  assert.equal(hero.routParticipant, false);
+  assert.equal(hero.routCounts, false);
+  assert.equal(scouts.routParticipant, undefined);
+  assert.equal(scouts.routCounts, false);
+  assert.deepEqual(parseRoster(JSON.stringify(roster)), roster);
+  const external = JSON.parse(example('bitdeathlabs-reikland.json'));
+  external.warriors[0].specialRules = [{ rulename: 'Stupidity', ruleFull: 'Test at the start of the turn.' }];
+  assert.deepEqual(groupTurnTests(parseRoster(JSON.stringify(external)).groups[0]), ['stupidity']);
+});

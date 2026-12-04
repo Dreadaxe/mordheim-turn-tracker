@@ -18,20 +18,36 @@ const section = text => {
 
 // Two documented cases differ: Sabretusks only exclude losses, while the
 // Ninja is excluded from the rout calculation altogether.
-export function routTreatment(faction, profile) {
+export function routTreatment(faction, profile, specialRules = []) {
   const name = normalized(profile).trim();
+  const negative = /\b(?:ne\s+compte(?:nt)?\s+pas|n[' ]entre(?:nt)?\s+pas|(?:n[' ]est|ne\s+(?:sont|sera|seront))\s+pas\s+(?:pris\w*|compt\w*)|exclu(?:s|e|es|re)?|not\s+(?:counted|included)|(?:does|do)\s+not\s+count)\b/;
+  const clauses = specialRules.flatMap(rule => normalized(rule).replace(/[’‘]/g, "'")
+    .split(/[.!?;]|\b(?:mais|but|however)\b/).filter(clause => negative.test(clause)));
+  const excludesStrength = clauses.some(clause =>
+    /\b(?:effectif|taille de (?:la )?bande|warband size|starting strength|initial strength|number of (?:models|warriors))\b/.test(clause));
+  if (name === 'ninja' || excludesStrength) return { routCounts: false, routParticipant: false };
+  if (clauses.some(clause => /\b(?:deroute|rout)\b/.test(clause))) return { routCounts: false };
   if (/maneaters|mangeurs d.hommes/.test(normalized(faction)) && /^sabretusks?$/.test(name)) {
     return { routCounts: false };
   }
-  if (name === 'ninja') return { routCounts: false, routParticipant: false };
   return {};
 }
+
+const ruleHeading = /^(?:regles? speciales?|special rules?)\s*$/;
+const ruleLines = value => Array.isArray(value) ? value.flatMap(rule => {
+  if (typeof rule === 'string') return [rule];
+  const name = rule?.rulename ?? rule?.name;
+  const text = rule?.ruleFull ?? rule?.description;
+  return typeof name === 'string' ? [typeof text === 'string' ? `${name} : ${text}` : name] : [];
+}) : typeof value === 'string' ? [value] : [];
+const ruleList = text => text.split(/;\s*/).map(rule => rule.trim()).filter(Boolean);
 
 function parseText(source) {
   const roster = { format: rosterFormat, version: 1, name: '', faction: '', groups: [], unresolved: [] };
   let kind = 'other';
   let last;
   let previousIndent = 0;
+  let readingRules = false;
   for (const [index, raw] of source.split(/\r?\n/).entries()) {
     const line = raw.trim();
     if (!line) continue;
@@ -39,6 +55,7 @@ function parseText(source) {
     if (heading) {
       kind = heading;
       last = undefined;
+      readingRules = false;
       continue;
     }
     const faction = line.match(/^(?:faction|type de bande)\s*:\s*(.+)$/i);
@@ -53,6 +70,19 @@ function parseText(source) {
       roster.name = value.replace(/^#+\s*/, '');
       continue;
     }
+    const [label, ...ruleText] = value.split(':');
+    if (last && ruleHeading.test(normalized(label).trim())) {
+      last.specialRules = [...(last.specialRules ?? []), ...ruleList(ruleText.join(':'))];
+      last.source += '\n' + raw;
+      readingRules = !ruleText.join(':').trim();
+      continue;
+    }
+    if (last && readingRules && indent > previousIndent) {
+      last.specialRules.push(...ruleList(value));
+      last.source += '\n' + raw;
+      continue;
+    }
+    readingRules = false;
     const equipment = value.match(/^(?:équipement|equipment|armes|weapons)\s*:\s*(.+)$/i);
     if (last && (equipment || indent > previousIndent)) {
       last.equipment.push(...equipmentList(equipment?.[1] ?? value));
@@ -62,8 +92,10 @@ function parseText(source) {
     const entry = value.match(/^(?:(\d+)\s*(?:[x×]\s*|\s+))?([^:\d][^:]*?)(?:\s*:\s*(.+))?$/);
     if (entry && (entry[1] || entry[3] || /\s[—–]\s/.test(value) || (bullet && kind !== 'other'))) {
       const [, quantity, designation, gear = ''] = entry;
+      const parts = gear.split(/;\s*(?:règles? spéciales?|special rules?)\s*:/i);
+      const specialRules = ruleList(parts[1] ?? '');
       const [name, profile = name] = designation.trim().split(/\s+[—–]\s+|\s+-\s+/);
-      last = { ...group(name, kind, raw), profile, count: Number(quantity ?? 1), equipment: equipmentList(gear) };
+      last = { ...group(name, kind, raw), profile, count: Number(quantity ?? 1), equipment: equipmentList(parts[0]), ...(specialRules.length ? { specialRules } : {}) };
       roster.groups.push(last);
       previousIndent = indent;
       continue;
@@ -72,7 +104,7 @@ function parseText(source) {
     last = undefined;
   }
   roster.name ||= 'Bande sans nom';
-  roster.groups = roster.groups.map(entry => ({ ...entry, ...routTreatment(roster.faction, entry.profile) }));
+  roster.groups = roster.groups.map(entry => ({ ...entry, ...routTreatment(roster.faction, entry.profile, entry.specialRules) }));
   return roster;
 }
 
@@ -105,13 +137,15 @@ function parseBitDeathLabs(data) {
       const external = warrior.isHiredSword || warrior.isDramatisPersonae;
       const name = warrior.name.trim() || warrior.unitType;
       const stats = importedStats(warrior);
+      const specialRules = ruleLines(warrior.specialRules);
       return {
         ...group(name, external ? 'other' : warrior.isHero ? 'hero' : 'henchman', JSON.stringify(warrior, null, 2)),
         profile: warrior.unitType,
         count: warrior.isHero ? 1 : warrior.groupSize,
         equipment: [...warrior.equip],
         ...(Object.keys(stats).length ? { stats } : {}),
-        ...routTreatment(data.subfaction || data.faction, warrior.unitType)
+        ...(specialRules.length ? { specialRules } : {}),
+        ...routTreatment(data.subfaction || data.faction, warrior.unitType, specialRules)
       };
     }), unresolved: []
   };
@@ -132,6 +166,8 @@ export function parseRoster(input) {
       !data.groups.every(entry => entry && isText(entry.name) && isText(entry.profile) &&
         ['hero', 'henchman', 'other'].includes(entry.kind) && Number.isInteger(entry.count) &&
         Array.isArray(entry.equipment) && entry.equipment.every(isText) &&
+        (entry.specialRules == null || isText(entry.specialRules) || Array.isArray(entry.specialRules) &&
+          entry.specialRules.every(rule => isText(rule) || ruleLines([rule]).length > 0)) &&
         (entry.source == null || isText(entry.source)) && (entry.routCounts == null || typeof entry.routCounts === 'boolean') &&
         (entry.routParticipant == null || typeof entry.routParticipant === 'boolean') &&
         (entry.turnTests == null || (Array.isArray(entry.turnTests) &&
@@ -144,10 +180,11 @@ export function parseRoster(input) {
   }
   return {
     format: rosterFormat, version: 1, name: data.name, faction: data.faction ?? '',
-    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant, stats, turnTests }) => {
-      const defaults = routTreatment(data.faction ?? '', profile);
+    groups: data.groups.map(({ name, profile, kind, count, equipment, source = '', routCounts, routParticipant, stats, turnTests, specialRules: rawRules }) => {
+      const specialRules = ruleLines(rawRules);
+      const defaults = routTreatment(data.faction ?? '', profile, specialRules);
       return {
-        name, profile, kind, count, equipment, source, ...(stats ? { stats } : {}), ...(turnTests ? { turnTests: [...new Set(turnTests)] } : {}), routCounts: routCounts ?? defaults.routCounts ?? true,
+        name, profile, kind, count, equipment, source, ...(specialRules.length ? { specialRules } : {}), ...(stats ? { stats } : {}), ...(turnTests ? { turnTests: [...new Set(turnTests)] } : {}), routCounts: routCounts ?? defaults.routCounts ?? true,
         ...((routParticipant ?? defaults.routParticipant) === false ? { routParticipant: false } : {})
       };
     }),

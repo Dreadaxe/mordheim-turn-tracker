@@ -35,15 +35,7 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.getByRole('button', { name: 'Attribuer en équipement' }).click();
     await expect(page.locator('input[value="épée, pistolet, Corde et grappin"]')).toHaveCount(1);
 
-    const exception = page.locator('.rout-exception').first();
-    const excludeLoss = exception.getByLabel('Exclure ses pertes du calcul de déroute');
-    await expect(excludeLoss).toBeHidden();
-    await exception.locator('summary').click();
-    await expect(excludeLoss).not.toBeChecked();
-    await excludeLoss.check();
-    await expect(exception.locator('summary')).toContainText('appliquée');
-    await excludeLoss.uncheck();
-    await exception.locator('summary').click();
+    await expect(page.getByLabel('Exclure ses pertes du calcul de déroute')).toHaveCount(0);
 
     const characteristics = page.locator('.edit-row').first();
     await characteristics.getByText('Caractéristiques', { exact: true }).click();
@@ -319,14 +311,16 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
   try {
     const page = await browser.newPage();
     await page.goto(url);
-    await page.getByRole('button', { name: 'Exemple Cavalcade' }).click();
+    const imported = JSON.parse(await readFile(example('cavalcade.json'), 'utf8'));
+    imported.groups[0].specialRules = ['Stupidité'];
+    await page.getByLabel('Liste source').first().fill(JSON.stringify(imported));
+    await page.getByRole('button', { name: 'Analyser la liste' }).first().click();
     await page.getByRole('button', { name: 'Exemple Reikland' }).click();
     const equipment = page.getByLabel('Équipement', { exact: true }).first();
     await equipment.fill((await equipment.inputValue()) + ', Cauchemar');
     await page.getByLabel('Équipement', { exact: true }).nth(1).fill('dague');
-    const testOptions = page.getByText('Tests de début de tour', { exact: true }).first();
-    await testOptions.click();
-    await page.getByLabel('Stupidité', { exact: true }).first().check();
+    await expect(page.locator('.edit-row').first().getByText('Stupidité', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Stupidité' })).toHaveCount(0);
     const validate = page.getByRole('button', { name: 'Valider la bande' });
     await validate.first().click();
     await validate.nth(1).click();
