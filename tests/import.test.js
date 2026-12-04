@@ -144,7 +144,7 @@ test('le jet pour blesser couvre les seuils extrêmes du tableau', () => {
   assert.equal(woundThreshold(10, 10), 4);
 });
 
-test('la touche au corps-à-corps distingue CC supérieure, égale, double et plus du double', () => {
+test('la touche au corps à corps distingue CC supérieure, égale, double et plus du double', () => {
   assert.equal(meleeHitThreshold(4, 3), 3);
   assert.equal(meleeHitThreshold(3, 3), 4);
   assert.equal(meleeHitThreshold(2, 4), 4);

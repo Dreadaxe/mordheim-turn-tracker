@@ -27,12 +27,12 @@ export function meleeWeapon(label, strength) {
   const ranged = rangedWeapon(label);
   if (!ranged?.source) return null;
   if (ranged.source.endsWith('#crossbow-pistol')) {
-    return { label, force: 4, usesShootingSkill: true, extra: '1 tir · −2 pour toucher', rule: 'Tir avant les coups du premier round, en plus des attaques de corps-à-corps.', source: ranged.source };
+    return { label, force: 4, usesShootingSkill: true, extra: '1 tir · −2 pour toucher', rule: 'Tir avant les coups du premier round, en plus des attaques de corps à corps.', source: ranged.source };
   }
   if (!ranged.source.endsWith('#pistol') && !ranged.source.endsWith('#duelling-pistol')) return null;
   const pair = /^(?:paire de |pair of |brace of )/.test(normalize(label));
   return {
-    label, force: 4, extra: pair ? '2 attaques au premier round' : '+1 attaque avec une arme de corps-à-corps',
+    label, force: 4, extra: pair ? '2 attaques au premier round' : '+1 attaque avec une arme de corps à corps',
     rule: `${ranged.hitBonus ? '+1 pour toucher. ' : ''}Sauvegarde −2.${pair ? '' : ' Une fois par combat.'}`,
     source: ranged.source
   };

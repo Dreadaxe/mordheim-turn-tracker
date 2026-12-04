@@ -1,4 +1,4 @@
-export const phases = ['Ralliement', 'Mouvement', 'Tir', 'Corps-à-corps'];
+export const phases = ['Ralliement', 'Mouvement', 'Tir', 'Corps à corps'];
 export const states = {
   ready: 'Debout', down: 'À terre', stunned: 'Sonné', out: 'Hors de combat', fleeing: 'En fuite'
 };

@@ -197,9 +197,9 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
 
     let roster = page.locator('.battle-roster');
     const cavalcadeMelee = page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' });
-    await cavalcadeMelee.getByRole('button', { name: '0 au corps-à-corps · Modifier' }).click();
+    await cavalcadeMelee.getByRole('button', { name: '0 au corps à corps · Modifier' }).click();
     await expect(roster.locator('[data-figure="0-0-0"]').getByLabel('Engagé')).toBeFocused();
-    await expect(page.locator('[aria-current=step]')).toHaveText('Corps-à-corps');
+    await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
     const cavalry = roster.locator('[data-figure="0-1-0"]');
     await cavalry.getByLabel('État').selectOption('out');
     await cavalry.getByLabel('Mis hors de combat par').selectOption('1-0-0');
@@ -250,14 +250,14 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
 
     await expect(page.locator('.turnbar h1')).toHaveText('Les Corbeaux de Reikland');
     await expect(page.locator('.turnbar .eyebrow')).toContainText('Tour 1');
-    await expect(page.locator('[aria-current=step]')).toHaveText('Corps-à-corps');
+    await expect(page.locator('[aria-current=step]')).toHaveText('Corps à corps');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] output')).toHaveText('1 / 2');
     await roster.getByText('Toutes les figurines et leurs états').click();
     await expect(roster.locator('[data-figure="0-1-0"]').getByLabel('État')).toHaveValue('out');
     await expect(roster.locator('[data-figure="0-1-1"]').getByLabel('État')).toHaveValue('ready');
     await expect(roster.locator('[data-figure="1-1-0"]').getByLabel('État')).toHaveValue('down');
-    await expect(page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 au corps-à-corps')).toBeVisible();
-    await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 au corps-à-corps')).toBeVisible();
+    await expect(page.locator('.phase-cards .team').filter({ hasText: 'La Cavalcade Maudite' }).getByText('1 au corps à corps')).toBeVisible();
+    await expect(page.locator('.phase-cards .team').filter({ hasText: 'Les Corbeaux de Reikland' }).getByText('1 au corps à corps')).toBeVisible();
     await page.getByText('Règles de cette étape').click();
     await expect(page.getByText('Les guerriers engagés des deux bandes', { exact: false })).toBeVisible();
     await page.locator('.phase-notes').getByRole('button', { name: 'parade', exact: true }).click();

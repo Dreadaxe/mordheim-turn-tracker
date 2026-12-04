@@ -109,7 +109,7 @@ const turnStages = [
   ['Vérifier la déroute', 'Ralliement et blessures'],
   ['Déclarer les charges', 'Mouvements obligatoires', 'Autres mouvements'],
   ['Résoudre les tirs'],
-  ['Résoudre les corps-à-corps', 'Vérifier la fin du tour']
+  ['Résoudre les corps à corps', 'Vérifier la fin du tour']
 ];
 const turnStage = battle => Math.min(battle.substep ?? 0, turnStages[phase(battle)].length - 1);
 
@@ -244,7 +244,7 @@ function woundGuide(step) {
   return `<details class="panel wound-guide" data-phase="${step}">
     <summary>${step === 3 ? 'Toucher, blesser et résoudre les dégâts' : 'Blesser, sauvegarder et résoudre les dégâts'}</summary>
     ${step === 3 ? `<fieldset>
-      <legend>Jet pour toucher au corps-à-corps</legend>
+      <legend>Jet pour toucher au corps à corps</legend>
       <div class="fields">
         <label>CC de l’attaquant <select data-wound-stat="attacker">${options(woundCharacteristics, woundStats.attacker)}</select></label>
         <label>CC du défenseur <select data-wound-stat="defender">${options(woundCharacteristics, woundStats.defender)}</select></label>
@@ -258,7 +258,7 @@ function woundGuide(step) {
     </div>
     <p><output data-wound-result>${woundResult()}</output></p>
     <ol class="rule-items">
-      <li><strong>Blesser.</strong> Utilisez la Force effective de l’attaque. Un 6 naturel peut déclencher un coup critique au tir ou au corps-à-corps si la cible peut être blessée aussi sur un résultat inférieur.</li>
+      <li><strong>Blesser.</strong> Utilisez la Force effective de l’attaque. Un 6 naturel peut déclencher un coup critique au tir ou au corps à corps si la cible peut être blessée aussi sur un résultat inférieur.</li>
       <li><strong>Sauvegarder.</strong> Si la cible est blessée, appliquez les modificateurs de Force et les règles de l’arme à la sauvegarde d’armure.</li>
       <li><strong>Retirer les PV et déterminer l’état.</strong> Lancez 1D6 pour la blessure qui fait tomber à 0PV et pour chacune des blessures supplémentaires. Gardez le plus haut résultat.</li>
     </ol>
@@ -363,7 +363,7 @@ function phaseCards(battle, active, step) {
     const team = battle.teams[side];
     const entries = phaseFigures(team, battle, step);
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Guerriers en fuite ou blessés', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
-      ${step === 3 ? button(`${entries.length} au corps-à-corps · Modifier`, 'edit-engagements',
+      ${step === 3 ? button(`${entries.length} au corps à corps · Modifier`, 'edit-engagements',
         `class="quiet engagement-link" data-roster-for="${side}" aria-controls="battle-roster"`) : ''}
       ${!entries.length ? `<p>${empty[step]}</p>` : step === 1 && turnStage(battle) === 2 ?
         remainingMovement(entries, battle, side) : entries.map(entry => figureCard(entry, battle, side, true)).join('')}
@@ -501,7 +501,7 @@ function meleeLoadout(group, stats, figure) {
           <h3>${escape(weapon.label)}</h3><p>${escape(weapon.rule)} ${ref(weapon.source)}</p>
         </div>
       </li>`;
-    }).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de corps-à-corps référencé.</p>'}
+    }).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de corps à corps référencé.</p>'}
     ${hasAdditional ? `<p class="gear">Exemple avec deux armes à une main. Tu peux inverser les armes entre les deux mains. Un guerrier qui manie deux armes n’utilise pas de bouclier. ${ref(sources.combat + '#fighting-with-two-weapons')}</p>` : ''}
     ${other.length ? `<p class="gear">Autre équipement · ${escape(other.join(' · '))}</p>` : ''}
   </div>`;
