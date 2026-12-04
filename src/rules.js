@@ -3,7 +3,7 @@ export const sources = {
   turn: root + 'rules/the-turn', recovery: root + 'rules/recovery',
   injury: root + 'rules/wounds-and-injuries', psychology: root + 'rules/leadership-psychology',
   movement: root + 'rules/movement', shooting: root + 'rules/shooting',
-  combat: root + 'rules/close-combat', blackpowder: root + 'weapons-armour/blackpowder',
+  magic: root + 'magic', combat: root + 'rules/close-combat', blackpowder: root + 'weapons-armour/blackpowder',
   reikland: root + 'warbands/core-warbands/mercenaries',
   cavalcade: root + 'warbands/grade-1c-warbands/cursed-cavalcade', hired: root + 'campaigns/hired-swords'
 };
@@ -22,7 +22,7 @@ export const reminders = [
 export const movementSteps = [
   [
     { label: 'Peut-il charger ?', text: 'Le guerrier doit pouvoir se déplacer librement. Un guerrier déjà engagé, en fuite, à terre, sonné ou qui vient de se relever ne peut pas charger.', source: sources.injury },
-    { label: 'Visibilité', text: 'Pour une charge ordinaire, il faut une ligne dégagée vers la cible. Si elle est hors de vue, non cachée et à 4″ ou moins, réussissez un test d’Initiative pour la détecter. En cas d’échec, le guerrier peut encore se déplacer normalement et tirer.', source: sources.movement + '#charge' },
+    { label: 'Visibilité', text: 'Pour une charge ordinaire, il faut une ligne dégagée vers la cible. Si elle est hors de vue, non cachée et à 4″ ou moins, lancez 1D6 et obtenez au plus l’Initiative du chargeur pour la détecter. Un 6 échoue toujours. En cas d’échec, le guerrier peut encore se déplacer normalement et tirer.', source: sources.movement + '#charge' },
     { label: 'Figurines cachées', text: 'Une figurine cachée peut déclarer une charge si elle remplit les conditions et se révèle en chargeant. Vous ne pouvez charger une cible cachée qu’une fois qu’elle est repérée. Un ennemi repère automatiquement une figurine cachée jusqu’à une distance égale à son Initiative en ps.', source: root + 'faqs#movement--hiding' },
     { label: 'Déclarer en premier', special: 'frenzy', text: 'Annoncez les charges et leurs cibles sans mesurer, avant tout autre déplacement. Vérifiez ensuite les charges imposées par la frénésie.', source: sources.movement + '#1-charge' },
     { label: 'Peur et interception', special: 'fear', text: 'Si le guerrier craint sa cible, testez son Commandement. En cas d’échec, il reste sur place. Un seul ennemi libre peut intercepter à 2″ ou moins du trajet.', source: sources.psychology + '#fear' },
@@ -77,10 +77,11 @@ export const recoverySteps = [
 ];
 
 export const shootingSteps = [
-  { label: 'Choisir un tireur', text: 'Écartez les guerriers engagés et ceux qui ont couru. Vérifiez les restrictions de leur arme.', source: sources.shooting },
+  { label: 'Choisir un tireur', text: 'Un guerrier peut tirer une fois avec une arme de tir. Écartez ceux qui sont engagés, en fuite, à terre ou sonnés, ainsi que ceux qui ont couru, raté une charge ou se sont ralliés ce tour. Vérifiez les restrictions de l’arme.', source: sources.shooting },
   { label: 'Vérifier la portée', text: 'Mesurez après avoir déclaré la cible. Si elle est hors de portée, le tir est perdu.', source: sources.shooting },
   { label: 'Résoudre le tir', text: 'Partez du seuil affiché, qui tient compte de la CT, de la portée et du bonus de l’arme. Appliquez −1 pour un déplacement, −1 pour le couvert et +1 contre une Grande cible. Se relever ou pivoter sur place ne compte pas comme un déplacement. Vérifiez les exceptions de l’arme.', source: sources.shooting + '#hit-modifiers' },
-  { label: 'Consigner les pertes', text: 'Mettez à jour l’état des figurines touchées après les jets de blessure, de sauvegarde et de dégâts applicables.', source: sources.injury }
+  { label: 'Consigner les pertes', text: 'Mettez à jour l’état des figurines touchées après les jets de blessure, de sauvegarde et de dégâts applicables.', source: sources.injury },
+  { label: 'Lancer un sort', text: 'Pendant le Tir, un lanceur peut tenter un sort sur 2D6. Il doit atteindre ou dépasser la difficulté. Il peut lancer après avoir couru ou même au corps à corps. Un guerrier à terre ou sonné ne peut pas lancer de sort. Vérifiez les conditions de ciblage du sort et choisissez entre lancer et tirer.', source: sources.magic }
 ];
 
 export const combatSteps = [

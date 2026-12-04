@@ -141,6 +141,14 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const thresholds = aristocrat.locator('.shot-thresholds');
     await expect(thresholds.locator('dt')).toHaveText(['Courte (0-5ps)', 'Longue (6-10ps)']);
     await expect(thresholds.locator('dd')).toHaveText(['2+', '3+']);
+    const wounds = page.locator('.wound-guide');
+    await expect(wounds.locator('output')).toBeHidden();
+    await wounds.locator('summary').click();
+    await wounds.getByLabel('Force de l’attaque').selectOption('5');
+    await wounds.getByLabel('Endurance de la cible').selectOption('3');
+    await expect(wounds.locator('output')).toHaveText('2+ pour blesser sur 1D6.');
+    await expect(wounds.locator('.injury-results dd')).toHaveText(['À terre', 'Sonné', 'Hors de combat']);
+    await wounds.locator('summary').click();
     await expect(aristocrat.locator('.weapon-profile > p').last()).toContainText('Sauvegarde −2');
     await expect(aristocrat.locator('.weapon-profile > p + .shot-thresholds')).toBeVisible();
     await thresholds.getByRole('button', { name: '3+', exact: true }).click();

@@ -324,3 +324,10 @@ button.charge-trigger {
 .turn-times table { width: 100%; margin-top: .6rem; border-collapse: collapse; text-align: left }
 .turn-times :is(th, td) { padding: .3rem .5rem; border-bottom: 1px solid var(--line) }
 .turn-times tbody th { font-weight: normal }
+
+.wound-guide { margin-block: .75rem }
+.wound-guide output { color: var(--phase-accent); font-weight: 700 }
+.injury-results { display: flex; flex-wrap: wrap; gap: .45rem .9rem }
+.injury-results > div { display: flex; gap: .4rem; align-items: baseline }
+.injury-results dt { font-weight: 700 }
+.injury-results dd { margin: 0 }

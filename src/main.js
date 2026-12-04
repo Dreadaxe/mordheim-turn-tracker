@@ -1,3 +1,4 @@
+import { woundThreshold } from './wounds.js';
 import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
 import { groupTurnTests, turnTests } from './turn-tests.js';
 import { scenarioGroups, scenarioIndex, scenarioSource, scenarioTitles } from './scenarios.js';
@@ -207,6 +208,37 @@ function statBlock(group, faction, keys, saves = false) {
     `<div><dt title="${title}">${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
 
+const woundStats = { strength: 3, toughness: 3 };
+const woundCharacteristics = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, index + 1]));
+
+function woundResult() {
+  const threshold = woundThreshold(woundStats.strength, woundStats.toughness);
+  if (threshold === null) return 'Blessure impossible avec ces valeurs.';
+  return threshold === 6 ? '6+ pour blesser. Aucun coup critique possible.' : `${threshold}+ pour blesser sur 1D6.`;
+}
+
+function woundGuide(step) {
+  return `<details class="panel wound-guide" data-phase="${step}">
+    <summary>Blesser, sauvegarder et résoudre les dégâts</summary>
+    <div class="fields">
+      <label>Force de l’attaque <select data-wound-stat="strength">${options(woundCharacteristics, woundStats.strength)}</select></label>
+      <label>Endurance de la cible <select data-wound-stat="toughness">${options(woundCharacteristics, woundStats.toughness)}</select></label>
+    </div>
+    <p><output>${woundResult()}</output></p>
+    <ol class="rule-items">
+      <li><strong>Blesser.</strong> Utilisez la Force effective de l’attaque. Un 6 naturel peut déclencher un coup critique au tir ou au corps à corps si la cible peut être blessée aussi sur un résultat inférieur.</li>
+      <li><strong>Sauvegarder.</strong> Si la cible est blessée, appliquez les modificateurs de Force et les règles de l’arme à la sauvegarde d’armure.</li>
+      <li><strong>Retirer les PV et déterminer l’état.</strong> Lancez 1D6 pour la blessure qui fait tomber à 0PV et pour chacune des blessures supplémentaires. Gardez le plus haut résultat.</li>
+    </ol>
+    <dl class="injury-results">
+      <div><dt>1–2</dt><dd>À terre</dd></div>
+      <div><dt>3–4</dt><dd>Sonné</dd></div>
+      <div><dt>5–6</dt><dd>Hors de combat</dd></div>
+    </dl>
+    ${ref(sources.injury)}
+  </details>`;
+}
+
 function weaponProfiles(weapons, stats, figureId) {
   return `<div class="weapon-profiles">${weapons.map((weapon, index) => {
     const hit = shotThresholds(weapon, stats.CT);
@@ -241,12 +273,17 @@ function weaponProfiles(weapons, stats, figureId) {
 
 const phaseStats = [['Cd'], ['M', 'I'], ['CT'], ['E', 'PV', 'Cd']];
 
-function phaseFigures(team, step, substep, turn) {
+function phaseFigures(team, battle, step) {
+  const substep = turnStage(battle);
+  const turn = playerTurn(battle.step);
+  const rallied = new Set(battle.events.filter(event => event.type === 'rally' &&
+    event.outcome === 'réussi' && playerTurn(event.step) === turn).map(event => event.target));
   return figures(team).map(entry => ({
     ...entry, weapons: entry.group.equipment.map(rangedWeapon).filter(Boolean)
   })).filter(({ figure, weapons }) => {
     if (step === 3) return figure.engaged && figure.state !== 'out';
     if (step === 0) return ['down', 'stunned', 'fleeing'].includes(figure.state);
+    if (rallied.has(figure.id)) return false;
     if (step === 1) {
       if (substep === 1) return figure.state === 'fleeing';
       if (substep === 0) return figure.chargeAt === turn || (!figure.engaged && figure.state === 'ready' && figure.stoodAt !== turn);
@@ -292,7 +329,7 @@ function phaseCards(battle, active, step) {
   const empty = ['Aucun guerrier en fuite, à terre ou sonné.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
   return `<div class="battle-grid phase-cards">${sides.map(side => {
     const team = battle.teams[side];
-    const entries = phaseFigures(team, step, turnStage(battle), Math.floor(battle.step / 4));
+    const entries = phaseFigures(team, battle, step);
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Guerriers en fuite ou blessés', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
       ${step === 3 ? button(`${entries.length} en mêlée · Modifier`, 'edit-engagements',
         `class="quiet engagement-link" data-roster-for="${side}" aria-controls="battle-roster"`) : ''}
@@ -568,6 +605,7 @@ function play(battle) {
       <label>Résultat de déroute <select data-rout>${options({ '': 'À confirmer', réussie: 'Réussie', échouée: 'Échouée', volontaire: 'Volontaire' }, routEvent?.outcome ?? '')}</select></label>` : ''}
       ${ref(sources.psychology)}</section>` : ''}
   ${showRout && (check.losses < check.threshold || routEvent?.outcome === 'réussie') ? pendingTurnTests(team) : ''}
+  ${step === 2 || step === 3 && !summary ? woundGuide(step) : ''}
   ${step === 3 && !summary ? `<div class="combat-rule">
     <button type="button" class="quiet" popovertarget="all-alone-rule">Seul contre Tous ⓘ</button>
     <div popover id="all-alone-rule" class="panel rule-popover">
@@ -626,6 +664,7 @@ function render() {
   const y = window.scrollY;
   const openRosterStep = app.querySelector('.battle-roster[open]')?.dataset.step;
   const openRulesStep = app.querySelector('details.phase-notes[open]')?.dataset.position;
+  const openWoundPhase = app.querySelector('.wound-guide[open]')?.dataset.phase;
   const openTargets = app.querySelector('.shot-targets[open]')?.dataset.position;
   app.innerHTML = '<div id="notice" role="status">' + escape(message) + '</div>' +
     (data.battle ? (data.battle.finished ? post(data.battle) : play(data.battle)) : setup());
@@ -633,6 +672,8 @@ function render() {
   if (roster && roster.dataset.step === openRosterStep) roster.open = true;
   const rules = app.querySelector('details.phase-notes');
   if (rules && rules.dataset.position === openRulesStep) rules.open = true;
+  const wounds = app.querySelector('.wound-guide');
+  if (wounds && wounds.dataset.phase === openWoundPhase) wounds.open = true;
   const targets = app.querySelector('.shot-targets');
   if (targets && targets.dataset.position === openTargets) targets.open = true;
   for (const batch of app.querySelectorAll('.movement-batch')) {
@@ -683,6 +724,11 @@ function context(element) {
 }
 
 app.addEventListener('input', ({ target }) => {
+  if (target.dataset.woundStat) {
+    woundStats[target.dataset.woundStat] = Number(target.value);
+    target.closest('.wound-guide').querySelector('output').textContent = woundResult();
+    return;
+  }
   const { slot, group, team, figure } = context(target);
   const battle = data.battle;
   if (target.matches('[data-raw]')) {

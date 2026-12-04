@@ -1,3 +1,4 @@
+import { woundThreshold } from '../src/wounds.js';
 import { startTurnClock, advanceTurnClock, pauseTurnClock, elapsedTurn, formatTurnTime } from '../src/turn-clock.js';
 import { defensiveSaves, meleeWeapon } from '../src/melee.js';
 import { rangedWeapon, shotThresholds } from '../src/weapons.js';
@@ -132,4 +133,12 @@ test('le chrono suit le passage de main et ignore les retours dans les phases', 
   advanceTurnClock(clock, 4, 14000);
   assert.deepEqual(clock.completed, [{ turn: 0, elapsedMs: 5000 }]);
   assert.equal(formatTurnTime(elapsedTurn(clock, 14000)), '0:03');
+});
+
+test('le jet pour blesser couvre les seuils extrêmes du tableau', () => {
+  assert.equal(woundThreshold(3, 3), 4);
+  assert.equal(woundThreshold(5, 3), 2);
+  assert.equal(woundThreshold(3, 6), 6);
+  assert.equal(woundThreshold(3, 7), null);
+  assert.equal(woundThreshold(10, 10), 4);
 });
