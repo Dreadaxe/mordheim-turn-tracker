@@ -1,3 +1,4 @@
+import { meleeHitThreshold } from '../src/combat.js';
 import { woundThreshold } from '../src/wounds.js';
 import { startTurnClock, advanceTurnClock, pauseTurnClock, elapsedTurn, formatTurnTime } from '../src/turn-clock.js';
 import { defensiveSaves, meleeWeapon } from '../src/melee.js';
@@ -141,4 +142,11 @@ test('le jet pour blesser couvre les seuils extrêmes du tableau', () => {
   assert.equal(woundThreshold(3, 6), 6);
   assert.equal(woundThreshold(3, 7), null);
   assert.equal(woundThreshold(10, 10), 4);
+});
+
+test('la touche en mêlée distingue CC supérieure, égale, double et plus du double', () => {
+  assert.equal(meleeHitThreshold(4, 3), 3);
+  assert.equal(meleeHitThreshold(3, 3), 4);
+  assert.equal(meleeHitThreshold(2, 4), 4);
+  assert.equal(meleeHitThreshold(2, 5), 5);
 });

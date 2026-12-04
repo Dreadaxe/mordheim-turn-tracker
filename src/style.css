@@ -331,3 +331,8 @@ button.charge-trigger {
 .injury-results > div { display: flex; gap: .4rem; align-items: baseline }
 .injury-results dt { font-weight: 700 }
 .injury-results dd { margin: 0 }
+
+.wound-guide fieldset { margin-block: .6rem }
+.campaign-guide { margin-block: .75rem }
+.campaign-guide .check { margin-block: 0; min-height: 36px }
+.campaign-guide li > p { margin-block: .15rem .5rem }

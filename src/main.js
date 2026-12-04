@@ -1,3 +1,4 @@
+import { meleeHitThreshold } from './combat.js';
 import { scenarioPreset } from './scenario-presets.js';
 import { woundThreshold } from './wounds.js';
 import { defensiveSaves, isArmour, meleeWeapon } from './melee.js';
@@ -226,7 +227,7 @@ function statBlock(group, faction, keys, saves = false) {
     `<div><dt title="${title}">${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
 
-const woundStats = { strength: 3, toughness: 3 };
+const woundStats = { strength: 3, toughness: 3, attacker: 3, defender: 3 };
 const woundCharacteristics = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, index + 1]));
 
 function woundResult() {
@@ -235,14 +236,27 @@ function woundResult() {
   return threshold === 6 ? '6+ pour blesser. Aucun coup critique possible.' : `${threshold}+ pour blesser sur 1D6.`;
 }
 
+function meleeHitResult() {
+  return `${meleeHitThreshold(woundStats.attacker, woundStats.defender)}+ pour toucher sur 1D6.`;
+}
+
 function woundGuide(step) {
   return `<details class="panel wound-guide" data-phase="${step}">
-    <summary>Blesser, sauvegarder et résoudre les dégâts</summary>
+    <summary>${step === 3 ? 'Toucher, blesser et résoudre les dégâts' : 'Blesser, sauvegarder et résoudre les dégâts'}</summary>
+    ${step === 3 ? `<fieldset>
+      <legend>Jet pour toucher au corps à corps</legend>
+      <div class="fields">
+        <label>CC de l’attaquant <select data-wound-stat="attacker">${options(woundCharacteristics, woundStats.attacker)}</select></label>
+        <label>CC du défenseur <select data-wound-stat="defender">${options(woundCharacteristics, woundStats.defender)}</select></label>
+      </div>
+      <p><output data-melee-hit>${meleeHitResult()}</output></p>
+      <p>Seuil de base. Appliquez les modificateurs et les règles de la cible, notamment si elle est à terre ou sonnée. ${ref(sources.combat + '#hitting-the-enemy')}</p>
+    </fieldset>` : ''}
     <div class="fields">
       <label>Force de l’attaque <select data-wound-stat="strength">${options(woundCharacteristics, woundStats.strength)}</select></label>
       <label>Endurance de la cible <select data-wound-stat="toughness">${options(woundCharacteristics, woundStats.toughness)}</select></label>
     </div>
-    <p><output>${woundResult()}</output></p>
+    <p><output data-wound-result>${woundResult()}</output></p>
     <ol class="rule-items">
       <li><strong>Blesser.</strong> Utilisez la Force effective de l’attaque. Un 6 naturel peut déclencher un coup critique au tir ou au corps à corps si la cible peut être blessée aussi sur un résultat inférieur.</li>
       <li><strong>Sauvegarder.</strong> Si la cible est blessée, appliquez les modificateurs de Force et les règles de l’arme à la sauvegarde d’armure.</li>
@@ -665,12 +679,37 @@ function play(battle) {
   </div>`;
 }
 
+const postBattleSteps = [
+  ['injuries', 'Blessures graves', 'Pour chaque homme de main hors de combat, lancez 1D6. Sur 1–2, rayez-le de la bande. Sur 3–6, il se rétablit. Pour chaque héros hors de combat, lancez 1D66 (un dé pour les dizaines, l’autre pour les unités). Vérifiez les règles particulières du scénario et des figurines.'],
+  ['experience', 'Expérience et progressions', 'Attribuez les gains du scénario dans le bilan ci-dessous. Reportez les points sur la feuille de bande et résolvez les progressions débloquées.'],
+  ['exploration', 'Exploration et revenus', 'En campagne standard, lancez 1D6 par héros qui n’a pas été mis hors de combat, plus 1D6 si la bande a gagné et les éventuels dés bonus. Gardez au maximum six dés. Vérifiez les résultats identiques sur la table d’exploration et utilisez le total pour déterminer les fragments.'],
+  ['trade', 'Vente, recrutement et équipement', 'Vendez les fragments souhaités. Vérifiez la disponibilité des vétérans, faites les jets de rareté, puis résolvez les achats et le recrutement. Répartissez l’équipement et recalculez la valeur de bande.']
+];
+
+function postBattleGuide(battle) {
+  const sourcesByStep = ['#1-injuries', '#post-battle', '#3-roll-on-the-exploration-chart', '#post-battle'];
+  return `<section class="panel campaign-guide">
+    <h2>Séquence d’après-bataille</h2>
+    <p>Cochez les étapes terminées pour les deux bandes.</p>
+    <ol class="rule-items">${postBattleSteps.map(([key, label, text], index) => `<li>
+      <label class="check"><input type="checkbox" data-post-step="${key}" ${battle.postSteps?.[key] ? 'checked' : ''}><strong>${label}</strong></label>
+      <p>${text} ${ref('https://mordheimer.net/docs/tools' + sourcesByStep[index])}</p>
+      ${key === 'injuries' ? `<ul>${battle.teams.map(team => {
+        const casualties = figures(team).filter(({ figure }) => figure.state === 'out');
+        return `<li><strong>${escape(team.name)}</strong> · ${casualties.length ? casualties.map(({ group, figure }) =>
+          `${escape(figure.name)} (${escape(kinds[group.kind] ?? kinds.other)})`).join(', ') : 'Aucun guerrier hors de combat'}</li>`;
+      }).join('')}</ul>` : ''}
+    </li>`).join('')}</ol>
+  </section>`;
+}
+
 function post(battle) {
   const xp = value => `type="number" min="0" step="1" value="${escape(value)}" placeholder="—"`;
   return `<div class="intro"><p class="eyebrow">Après-bataille · Tour ${round(battle)}</p><h1>Bilan de bataille</h1>
     <p>Vérifiez les faits et saisissez les gains d’expérience confirmés à la table.</p></div>
     ${battle.briefing || battle.deployment || battle.scenarioXp ? turnSummary(battle) : ''}
     ${turnTimes(battle)}
+    ${postBattleGuide(battle)}
     <div class="battle-grid">${battle.teams.map((team, side) => `<article class="panel" data-side="${side}">
       <h2>${escape(team.name)}</h2><p>${figures(team).length} participants · ${figures(team).filter(({ figure }) => figure.state === 'out').length} hors de combat</p>
       <div class="fields"><label>Résultat <select data-team="result">${options(results, team.result)}</select></label>
@@ -759,7 +798,10 @@ function context(element) {
 app.addEventListener('input', ({ target }) => {
   if (target.dataset.woundStat) {
     woundStats[target.dataset.woundStat] = Number(target.value);
-    target.closest('.wound-guide').querySelector('output').textContent = woundResult();
+    const guide = target.closest('.wound-guide');
+    guide.querySelector('[data-wound-result]').textContent = woundResult();
+    const melee = guide.querySelector('[data-melee-hit]');
+    if (melee) melee.textContent = meleeHitResult();
     return;
   }
   const { slot, group, team, figure } = context(target);
@@ -810,6 +852,9 @@ app.addEventListener('input', ({ target }) => {
       link.href = scenarioIndex;
       link.textContent = 'Consulter l’index des scénarios';
     }
+  } else if (battle?.finished && target.dataset.postStep) {
+    battle.postSteps ??= {};
+    battle.postSteps[target.dataset.postStep] = target.checked;
   } else if (battle?.finished && (target.dataset.team || target.matches('[data-group-xp], [data-figure-xp]'))) {
     if (!target.validity.valid) return;
     if (target.dataset.team) team[target.dataset.team] = target.value;

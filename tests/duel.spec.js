@@ -211,6 +211,14 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await roster.locator('[data-figure="1-1-0"]').getByLabel('État').selectOption('down');
     const melee = page.locator('.phase-cards [data-figure="0-0-0"]');
     await expect(melee.locator('.melee-base')).toContainText('CC 4');
+    const meleeAid = page.locator('.wound-guide');
+    await meleeAid.locator('summary').click();
+    await meleeAid.getByLabel('CC de l’attaquant').selectOption('2');
+    await meleeAid.getByLabel('CC du défenseur').selectOption('4');
+    await expect(meleeAid.locator('[data-melee-hit]')).toHaveText('4+ pour toucher sur 1D6.');
+    await meleeAid.getByLabel('CC du défenseur').selectOption('5');
+    await expect(meleeAid.locator('[data-melee-hit]')).toHaveText('5+ pour toucher sur 1D6.');
+    await meleeAid.locator('summary').click();
     await melee.getByRole('button', { name: 'Retirer un PV' }).click();
     await expect(melee.locator('output')).toHaveText('1 / 2');
     await page.getByRole('button', { name: 'Seul contre Tous' }).click();
@@ -262,6 +270,12 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await expect(page.locator('#notice')).toContainText('Confirmez le résultat');
     await page.getByLabel('Résultat de déroute').selectOption('échouée');
     await expect(page.locator('.turn-times tbody tr')).toHaveCount(3);
+    const campaign = page.locator('.campaign-guide');
+    await expect(campaign).toContainText('Masques de Cendre · 1 (Hommes de main)');
+    await campaign.getByLabel('Blessures graves', { exact: true }).check();
+    await page.reload();
+    await expect(campaign.getByLabel('Blessures graves', { exact: true })).toBeChecked();
+    await expect(campaign.getByLabel('Exploration et revenus', { exact: true })).not.toBeChecked();
     await expect(page.locator('.turn-times tbody tr').first()).toContainText('0:03');
     await page.getByLabel('Objectifs de scénario').nth(1).fill('Tenir la place du marché');
     await page.getByLabel('XP confirmée (groupe)').nth(1).fill('1');
