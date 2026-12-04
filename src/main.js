@@ -476,7 +476,7 @@ function meleeLoadout(group, stats, figure) {
   const weapons = equipment.flatMap(({ weapon }) => weapon ? [weapon] : []);
   const armour = group.equipment.filter(isArmour);
   const other = equipment.filter(({ item, weapon }) => !weapon && !isArmour(item) && !rangedWeapon(item)).map(({ item }) => item);
-  const canAddDagger = weapons.some(weapon => weapon.pairsWithDagger) && !weapons.some(weapon => weapon.dagger);
+  const canAddDagger = weapons.some(weapon => !weapon.extra) && !weapons.some(weapon => weapon.dagger);
   const freeDagger = canAddDagger && figure.useFreeDagger ? meleeWeapon('Dague', stats.F) : null;
   const rows = meleeAttackRows(weapons, stats.A, freeDagger);
   const hasAdditional = rows.some(weapon => weapon.role === 'Arme supplémentaire');
@@ -485,23 +485,24 @@ function meleeLoadout(group, stats, figure) {
     <div class="melee-base">${['I', 'A', 'CC', 'F'].map(key =>
       `<span title="${characteristics[key]}">${key} <strong>${escape(stats[key] ?? '—')}</strong></span>`).join('')}</div>
     ${canAddDagger ? `<label class="check melee-dagger"><input type="checkbox" data-free-dagger
-      ${figure.useFreeDagger ? 'checked' : ''}> Utiliser la dague gratuite</label>` : ''}
+      ${figure.useFreeDagger ? 'checked' : ''}> Afficher la dague gratuite</label>` : ''}
     ${rows.length ? `<ul class="melee-weapons">${rows.map((weapon, index) => {
       const ruleId = `melee-weapon-${figure.id}-${index}`;
       const skill = weapon.usesShootingSkill ? 'CT' : 'CC';
       return `<li>
         <div class="melee-weapon-line">
           <button type="button" class="rule-term" popovertarget="${ruleId}">${escape(weapon.label)}</button>
-          <span>${weapon.extra ? escape(weapon.attacks) : `A ${escape(weapon.attacks ?? '—')}`}</span>
+          <span>${weapon.attacks === '—' ? '—' : weapon.extra ? escape(weapon.attacks) : `A ${escape(weapon.attacks ?? '—')}`}</span>
           <span>${skill} ${escape(stats[skill] ?? '—')}</span><span>F ${escape(weapon.force)}</span>
           ${weapon.role ? `<small>${weapon.role}</small>` : ''}
+          ${weapon.twoHanded ? '<small>Deux mains</small>' : ''}
         </div>
         <div popover id="${ruleId}" class="panel rule-popover" aria-label="${escape(weapon.label)}">
           <h3>${escape(weapon.label)}</h3><p>${escape(weapon.rule)} ${ref(weapon.source)}</p>
         </div>
       </li>`;
     }).join('')}</ul>` : '<p class="gear">Aucun profil d’arme de mêlée référencé.</p>'}
-    ${hasAdditional ? `<p class="gear">Exemple avec deux armes à une main. Tu peux inverser l’arme de l’attaque supplémentaire. Une main qui manie la dague ne porte pas de bouclier. ${ref(sources.combat + '#fighting-with-two-weapons')}</p>` : ''}
+    ${hasAdditional ? `<p class="gear">Exemple avec deux armes à une main. Tu peux inverser l’arme de l’attaque supplémentaire. Un guerrier qui manie deux armes n’utilise pas de bouclier. ${ref(sources.combat + '#fighting-with-two-weapons')}</p>` : ''}
     ${other.length ? `<p class="gear">Autre équipement · ${escape(other.join(' · '))}</p>` : ''}
   </div>`;
 }

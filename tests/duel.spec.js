@@ -212,12 +212,12 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     const melee = page.locator('.phase-cards [data-figure="0-0-0"]');
     await expect(melee.locator('.melee-base')).toContainText('CC 4');
     const dagger = melee.locator('.melee-weapon-line').filter({ hasText: 'dague' });
-    await expect(dagger).toContainText('A +1');
+    await expect(dagger).toContainText('—');
     await expect(dagger).toContainText('CC 4');
-    await expect(dagger).toContainText('Arme supplémentaire');
+    await expect(dagger).toContainText('En réserve');
     const captain = page.locator('.phase-cards [data-figure="1-0-0"]');
-    await captain.getByLabel('Utiliser la dague gratuite').check();
-    await expect(captain.locator('.melee-weapon-line').filter({ hasText: 'Dague' })).toContainText('A +1');
+    await captain.getByLabel('Afficher la dague gratuite').check();
+    await expect(captain.locator('.melee-weapon-line').filter({ hasText: 'Dague' })).toContainText('En réserve');
     const meleeAid = page.locator('.wound-guide');
     await meleeAid.locator('summary').click();
     await meleeAid.getByLabel('CC de l’attaquant').selectOption('2');

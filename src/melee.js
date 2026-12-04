@@ -7,9 +7,9 @@ const catalogue = [
   { aliases: ['hache', 'axe'], anchor: 'axe', pairsWithDagger: true, modifier: 0, rule: 'Modificateur de sauvegarde supplémentaire de −1.' },
   { aliases: ['massue', 'masse', 'marteau', 'club', 'mace', 'hammer'], anchor: 'club,-mace-or-hammer', pairsWithDagger: true, modifier: 0, rule: 'Contondant : un résultat de 2 à 4 sur le jet de dégâts met la cible sonnée.' },
   { aliases: ['lance', 'spear'], anchor: 'spear', modifier: 0, rule: 'Frappe en premier au premier round. Bouclier ou rondache seulement dans l’autre main. +1 F en charge montée.' },
-  { aliases: ['hallebarde', 'halberd'], anchor: 'halberd', modifier: 1, rule: 'À deux mains.' },
-  { aliases: ['arme a deux mains', 'double-handed weapon', 'great weapon'], anchor: 'double-handed-weapon', modifier: 2, rule: 'À deux mains. Frappe en dernier, même en charge.' },
-  { aliases: ['fleau', 'flail'], anchor: 'flail', modifier: 0, rule: 'À deux mains. +2 F au premier round seulement.' },
+  { aliases: ['hallebarde', 'halberd'], anchor: 'halberd', twoHanded: true, modifier: 1, rule: 'À deux mains.' },
+  { aliases: ['arme a deux mains', 'double-handed weapon', 'great weapon'], anchor: 'double-handed-weapon', twoHanded: true, modifier: 2, rule: 'À deux mains. Frappe en dernier, même en charge.' },
+  { aliases: ['fleau', 'flail'], anchor: 'flail', twoHanded: true, modifier: 0, rule: 'À deux mains. +2 F au premier round seulement.' },
   { aliases: ['morgenstern', 'morning star'], anchor: 'morning-star', modifier: 0, rule: '+1 F au premier round seulement. Bouclier permis dans l’autre main.' }
 ];
 
@@ -22,7 +22,7 @@ export function meleeWeapon(label, strength) {
   const match = catalogue.find(profile => profile.aliases.includes(normalize(label)));
   if (match) {
     const force = strength == null ? (match.modifier ? `Porteur +${match.modifier}` : 'Porteur') : strength + match.modifier;
-    return { label, force, rule: match.rule, source: rules + match.anchor, dagger: match.anchor === 'dagger', pairsWithDagger: match.pairsWithDagger };
+    return { label, force, rule: match.rule, source: rules + match.anchor, dagger: match.anchor === 'dagger', pairsWithDagger: match.pairsWithDagger, twoHanded: match.twoHanded };
   }
   const ranged = rangedWeapon(label);
   if (!ranged?.source) return null;
@@ -39,18 +39,22 @@ export function meleeWeapon(label, strength) {
 }
 
 export function meleeAttackRows(weapons, attacks, freeDagger = null) {
-  const dagger = weapons.find(weapon => weapon.dagger) ?? freeDagger;
-  const primary = weapons.find(weapon => weapon.pairsWithDagger && !weapon.dagger);
-  if (!dagger || !primary) return weapons.map(weapon => ({
-    ...weapon, attacks: weapon.extra ?? attacks, role: weapons.length > 1 ? 'Option' : ''
-  }));
+  const available = freeDagger && !weapons.some(weapon => weapon.dagger) ? [...weapons, freeDagger] : weapons;
+  const otherWeapons = available.filter(weapon => !weapon.dagger);
+  const primary = otherWeapons.find(weapon => weapon.twoHanded) ??
+    otherWeapons.find(weapon => !weapon.extra) ?? available.find(weapon => weapon.dagger) ?? available[0];
+  if (!primary) return [];
 
-  const rows = [
-    { ...primary, attacks, role: 'Arme principale' },
-    { ...dagger, attacks: '+1', role: 'Arme supplémentaire' }
-  ];
-  return rows.concat(weapons.filter(weapon => weapon !== primary && weapon !== dagger).map(weapon =>
-    ({ ...weapon, attacks: weapon.extra ?? attacks, role: 'Option' })));
+  const remaining = available.filter(weapon => weapon !== primary);
+  const secondary = primary.twoHanded ? null : remaining.find(weapon => !weapon.dagger) ?? remaining[0];
+  const canPair = primary.pairsWithDagger && secondary?.pairsWithDagger;
+  const usesSecondary = canPair || (!primary.twoHanded && secondary?.extra);
+  const rows = [{ ...primary, attacks: primary.extra ?? attacks, role: available.length > 1 ? 'Arme principale' : '' }];
+  if (usesSecondary) {
+    rows.push({ ...secondary, attacks: secondary.extra ?? '+1', role: secondary.extra ? 'Option' : 'Arme supplémentaire' });
+  }
+  return rows.concat(remaining.filter(weapon => !usesSecondary || weapon !== secondary).map(weapon =>
+    ({ ...weapon, attacks: '—', role: 'En réserve' })));
 }
 
 const armourSaves = new Map([

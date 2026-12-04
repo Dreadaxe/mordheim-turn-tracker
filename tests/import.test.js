@@ -157,6 +157,9 @@ test('la dague n’ajoute une attaque qu’avec une arme compatible', () => {
   const flail = meleeWeapon('fléau', 3);
   assert.deepEqual(meleeAttackRows([dagger, sword], 2).map(row => [row.label, row.attacks]), [['épée', 2], ['Dague', '+1']]);
   assert.deepEqual(meleeAttackRows([sword], 2, dagger).map(row => row.attacks), [2, '+1']);
-  assert.deepEqual(meleeAttackRows([flail, dagger], 2).map(row => row.attacks), [2, 2]);
+  assert.deepEqual(meleeAttackRows([flail, dagger], 2).map(row => row.attacks), [2, '—']);
+  assert.deepEqual(meleeAttackRows([sword, flail, dagger], 2).map(row => [row.label, row.attacks]),
+    [['fléau', 2], ['épée', '—'], ['Dague', '—']]);
+  assert.deepEqual(meleeAttackRows([sword, dagger, meleeWeapon('hache', 3)], 2).map(row => row.attacks), [2, '+1', '—']);
   assert.deepEqual(meleeAttackRows([dagger], 2).map(row => row.attacks), [2]);
 });
