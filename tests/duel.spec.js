@@ -109,10 +109,10 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
     await page.keyboard.press('Escape');
     await expect(firstStrike).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge 8″');
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"]')).toContainText('Charge à 8ps');
     await expect(page.locator('.phase-cards [data-figure="0-0-0"] .rule')).toHaveCount(0);
     const failed = page.locator('.phase-cards [data-figure="0-1-1"]');
-    await failed.getByRole('button', { name: 'Charge 8″' }).click();
+    await failed.getByRole('button', { name: 'Charge à 8ps' }).click();
     await failed.getByRole('button', { name: 'Charge ratée' }).click();
     await expect(failed.locator('.allowance')).toHaveText('Charge ratée');
     await click(page, 'Étape suivante');
@@ -344,10 +344,10 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     await expect(turnTests).not.toContainText('Les Masques de Cendre');
     await nextPhase(page);
     const mounted = page.locator('.phase-cards [data-figure="0-0-0"]');
-    await mounted.getByRole('button', { name: 'Charge 16″' }).click();
+    await mounted.getByRole('button', { name: 'Charge à 16ps' }).click();
     await expect(mounted.locator('.rule')).toBeVisible();
     await expect(mounted.locator('.rule')).toContainText('est monté sur son Cauchemar');
-    await expect(page.locator('.phase-cards [data-figure="0-0-0"] .allowance')).toContainText('Charge 16″');
+    await expect(page.locator('.phase-cards [data-figure="0-0-0"] .allowance')).toContainText('Charge à 16ps');
     await nextPhase(page);
     const shooters = page.locator('.phase-cards');
     await expect(shooters.locator('[data-figure]')).toHaveCount(1);
@@ -360,7 +360,7 @@ test('le mouvement affiche le rappel quand l’Aristocrate porte un Cauchemar', 
     await expect(fighter.locator('.weapon-profile')).toBeVisible();
     for (let i = 0; i < 3; i++) await click(page, 'Précédent');
     const charger = page.locator('.phase-cards [data-figure="0-0-0"]');
-    await charger.getByRole('button', { name: 'Charge 16″' }).click();
+    await charger.getByRole('button', { name: 'Charge à 16ps' }).click();
     await charger.getByLabel('Cible de charge').selectOption('1-0-0');
     await charger.getByLabel('Intercepté par').selectOption('1-1-0');
     await charger.getByRole('button', { name: 'Charge réussie' }).click();

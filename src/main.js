@@ -376,9 +376,9 @@ function movementAllowance(figure, battle, move, mounted) {
   if (substep === 1) return 'Fuite 2D6″';
   if (figure.state === 'down') return 'Ramper 2″';
   if (figure.stoodAt === Math.floor(battle.step / 4)) return move == null ? 'Demi-mouvement' : `Demi-mouv. ${move / 2}″`;
-  if (mounted) return substep === 0 ? 'Charge 16″' : 'Marche 8″';
+  if (mounted) return substep === 0 ? 'Charge à 16ps' : 'Marche 8″';
   if (move == null) return '—';
-  return substep === 0 ? `Charge ${move * 2}″` : `Marche ${move}″ · Course ${move * 2}″`;
+  return substep === 0 ? `Charge à ${move * 2}ps` : `Marche ${move}″ · Course ${move * 2}″`;
 }
 
 function chargeForm(figure, battle, side) {
