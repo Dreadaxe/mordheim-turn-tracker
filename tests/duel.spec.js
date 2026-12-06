@@ -76,6 +76,8 @@ test('duel complet puis reprise hors ligne avec le même profil navigateur', asy
 
     await next();
     await expect(page.getByRole('heading', { name: 'Déclarer les charges' })).toBeVisible();
+    await expect(page.locator('.stage-count')).toHaveText('Étape 3 sur 8');
+    await expect(page.locator('.phase-cards')).toHaveClass(/phase-cards-single/);
     const rows = page.locator('.movement-row');
     const first = await rows.first().boundingBox();
     const last = await rows.last().boundingBox();

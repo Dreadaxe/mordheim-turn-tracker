@@ -167,9 +167,11 @@ a { color: var(--gold) }
 .turn-marker { width: .55rem; height: .55rem; border: 1px solid currentColor; flex: none }
 .turn-marker.current { background: currentColor }
 .battle-content { max-width: 860px; margin: auto }
-.decision-title { margin: 24px 0 16px; border-left: 3px solid var(--phase-accent); padding-left: 12px }
+.decision-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .35rem 1rem; margin: 24px 0 16px; border-left: 3px solid var(--phase-accent); padding-left: 12px }
 .decision-title .eyebrow { color: var(--phase-accent) }
 .decision-title h2 { font-size: clamp(1.65rem, 5vw, 2.35rem) }
+.stage-count { color: var(--muted); font-size: .85rem; margin: 0; font-variant-numeric: tabular-nums }
+.phase-cards-single { grid-template-columns: minmax(0, 1fr) }
 .phase-cards > .panel { padding: 0; background: transparent; border: 0 }
 .phase-cards .figure { padding: 12px 14px; background: var(--panel) }
 .phase-cards .figure .row-title { margin-bottom: 2px }
@@ -337,7 +339,14 @@ button.charge-trigger {
 .campaign-guide .check { margin-block: 0; min-height: 36px }
 .campaign-guide li > p { margin-block: .15rem .5rem }
 
-.melee-weapon-line { gap: .15rem .55rem; font-variant-numeric: tabular-nums }
+.melee-weapon-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4ch, 28%) 4ch minmax(3ch, max-content);
+  gap: .15rem .55rem;
+  font-variant-numeric: tabular-nums;
+}
+.melee-weapon-line > button { justify-self: start; text-align: left; min-width: 0; overflow-wrap: anywhere }
+.melee-weapon-line .weapon-role { grid-column: 1 / -1 }
 .melee-weapon-line .rule-term { font-weight: 700 }
 .melee-weapon-line small { color: var(--muted) }
 .melee-dagger { margin-block: .2rem; min-height: 34px }

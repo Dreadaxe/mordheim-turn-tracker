@@ -107,6 +107,7 @@ const turnStages = [
   ['Résoudre les tirs'],
   ['Résoudre les corps à corps', 'Vérifier la fin du tour']
 ];
+const totalTurnStages = turnStages.reduce((total, stages) => total + stages.length, 0);
 const turnStage = battle => Math.min(battle.substep ?? 0, turnStages[phase(battle)].length - 1);
 
 function progress(labels, current, name) {
@@ -355,7 +356,7 @@ function remainingMovement(entries, battle, side) {
 function phaseCards(battle, active, step) {
   const sides = step === 3 ? [active, 1 - active] : [active];
   const empty = ['Aucun guerrier en fuite, à terre ou sonné.', turnStage(battle) === 1 ? 'Aucun guerrier en fuite.' : 'Aucun guerrier à déplacer.', 'Aucun tireur disponible avec une arme de tir reconnue.', 'Aucun guerrier engagé.'];
-  return `<div class="battle-grid phase-cards">${sides.map(side => {
+  return `<div class="battle-grid phase-cards${sides.length === 1 ? ' phase-cards-single' : ''}">${sides.map(side => {
     const team = battle.teams[side];
     const entries = phaseFigures(team, battle, step);
     return `<article class="panel team"><h2>${step === 3 ? escape(team.name) : ['Guerriers en fuite ou blessés', 'Guerriers à déplacer', 'Tireurs disponibles'][step]}</h2>
@@ -490,8 +491,7 @@ function meleeLoadout(group, stats, figure) {
           <button type="button" class="rule-term" popovertarget="${ruleId}">${escape(weapon.label)}</button>
           <span>${weapon.attacks === '—' ? '—' : weapon.extra ? escape(weapon.attacks) : `A ${escape(weapon.attacks ?? '—')}`}</span>
           <span>${skill} ${escape(stats[skill] ?? '—')}</span><span>F ${escape(weapon.force)}</span>
-          ${weapon.role ? `<small>${weapon.role}</small>` : ''}
-          ${weapon.twoHanded ? '<small>Deux mains</small>' : ''}
+          ${weapon.role || weapon.twoHanded ? `<small class="weapon-role">${[weapon.role, weapon.twoHanded ? 'Deux mains' : ''].filter(Boolean).join(' · ')}</small>` : ''}
         </div>
         <div popover id="${ruleId}" class="panel rule-popover" aria-label="${escape(weapon.label)}">
           <h3>${escape(weapon.label)}</h3><p>${escape(weapon.rule)} ${ref(weapon.source)}</p>
@@ -633,6 +633,7 @@ function play(battle) {
   if (routMode !== 'voluntary') Object.assign(routOptions, { réussie: 'Réussie', échouée: 'Échouée' });
   if (!['forced', 'manual-forced'].includes(routMode)) routOptions.volontaire = 'Volontaire';
   const summary = step === 3 && substep === 1;
+  const stageNumber = turnStages.slice(0, step).reduce((total, stages) => total + stages.length, substep + 1);
   return `<div class="battle-shell tone-${step}"><section class="turnbar">
     <div class="turn-head"><div><p class="eyebrow turn-label"><span>Tour ${turn} · Bande active</span>
       <span class="turn-markers" aria-hidden="true">${Array.from({ length: turn }, (_, index) =>
@@ -643,7 +644,10 @@ function play(battle) {
     ${progress(phases, step, 'Phases du tour')}
   </section>
   <div class="battle-content">
-  <header class="decision-title"><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></header>
+  <header class="decision-title">
+    <div><p class="eyebrow">${phases[step]}</p><h2>${turnStages[step][substep]}</h2></div>
+    <p class="stage-count">Étape ${stageNumber} sur ${totalTurnStages}</p>
+  </header>
   <details class="panel phase-notes" data-position="${battle.step}-${substep}">
     <summary>Règles de cette étape</summary>
     ${step === 0 ? `<ul class="rule-items">${ruleItems(recoveryRules)}</ul>` : ''}
