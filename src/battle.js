@@ -1,11 +1,14 @@
-export const phases = ['Ralliement', 'Mouvement', 'Tir', 'Corps à corps'];
+import { phases } from './games/mordheim.js';
+import { playerTurn } from './turn-clock.js';
+
+export { phases };
 export const states = {
   ready: 'Debout', down: 'À terre', stunned: 'Sonné', out: 'Hors de combat', fleeing: 'En fuite'
 };
 export const results = { pending: 'À déterminer', win: 'Victoire', loss: 'Défaite', draw: 'Match nul' };
-export const activeIndex = battle => (battle.first + Math.floor(battle.step / 4)) % 2;
-export const round = battle => Math.floor(battle.step / 8) + 1;
-export const phase = battle => battle.step % 4;
+export const activeIndex = battle => (battle.first + playerTurn(battle.step)) % battle.teams.length;
+export const round = battle => Math.floor(playerTurn(battle.step) / battle.teams.length) + 1;
+export const phase = battle => battle.step % phases.length;
 
 export function startBattle(rosters, first, scenario) {
   return {

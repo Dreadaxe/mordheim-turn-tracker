@@ -10,7 +10,8 @@ import './style.css';
 import cavalcade from '../public/exemples/cavalcade.json';
 import reikland from '../public/exemples/reikland.txt?raw';
 import { parseRoster, total, rosterErrors, equipmentList, newGroup } from './import.js';
-import { phases, states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
+import { phases, turnStages } from './games/mordheim.js';
+import { states, results, activeIndex, round, phase, startBattle, figures, rout, report, reportText } from './battle.js';
 import { playerTurn, startTurnClock, elapsedTurn, pauseTurnClock, advanceTurnClock, formatTurnTime } from './turn-clock.js';
 import { reminders, sources, movementSteps, shootingPriority, allAlone, recoverySteps, shootingSteps, combatSteps, specialRules } from './rules.js';
 
@@ -101,12 +102,6 @@ function editor(slot, side) {
 }
 
 const setupStages = ['Bandes', 'Scénario', 'Déploiement', 'Premier tour'];
-const turnStages = [
-  ['Vérifier la déroute', 'Ralliement et blessures'],
-  ['Déclarer les charges', 'Mouvements obligatoires', 'Autres mouvements'],
-  ['Résoudre les tirs'],
-  ['Résoudre les corps à corps', 'Vérifier la fin du tour']
-];
 const totalTurnStages = turnStages.reduce((total, stages) => total + stages.length, 0);
 const turnStage = battle => Math.min(battle.substep ?? 0, turnStages[phase(battle)].length - 1);
 
@@ -323,7 +318,7 @@ function phaseFigures(team, battle, step) {
 }
 
 function remainingMovement(entries, battle, side) {
-  const turn = Math.floor(battle.step / 4);
+  const turn = playerTurn(battle.step);
   const faction = battle.teams[side].faction;
   const batches = new Map();
   for (const entry of entries) {
@@ -372,14 +367,14 @@ function movementAllowance(figure, battle, move, mounted) {
   const substep = turnStage(battle);
   if (substep === 1) return 'Fuite 2D6″';
   if (figure.state === 'down') return 'Ramper 2″';
-  if (figure.stoodAt === Math.floor(battle.step / 4)) return move == null ? 'Demi-mouvement' : `Demi-mouv. ${move / 2}″`;
+  if (figure.stoodAt === playerTurn(battle.step)) return move == null ? 'Demi-mouvement' : `Demi-mouv. ${move / 2}″`;
   if (mounted) return substep === 0 ? 'Charge à 16ps' : 'Marche 8″';
   if (move == null) return '—';
   return substep === 0 ? `Charge à ${move * 2}ps` : `Marche ${move}″ · Course ${move * 2}″`;
 }
 
 function chargeForm(figure, battle, side) {
-  const turn = Math.floor(battle.step / 4);
+  const turn = playerTurn(battle.step);
   const enemies = figures(battle.teams[1 - side]).map(entry => entry.figure);
   if (figure.chargeAt === turn) {
     const record = battle.events.findLast(event => event.type === 'charge' && event.by === figure.id && event.step === battle.step);
@@ -436,7 +431,7 @@ function shootingTargets(battle, side) {
 }
 
 function movementRow(group, figure, battle, side, faction, mounted, relevant) {
-  const turn = Math.floor(battle.step / 4);
+  const turn = playerTurn(battle.step);
   const step = turnStage(battle);
   const stats = groupStats(group, faction);
   const charged = figure.chargeAt === turn && step === 0;
@@ -522,9 +517,9 @@ function figureCard(entry, battle, side, contextual = false) {
   const current = side === activeIndex(battle);
   const conditions = new Set([figure.state]);
   if (/reikland/i.test(battle.teams[side].faction) && /tireur|marksman|marksmen/i.test(group.profile)) conditions.add('reikland');
-  if (figure.recoveredAt === Math.floor(battle.step / 4)) conditions.delete('down');
+  if (figure.recoveredAt === playerTurn(battle.step)) conditions.delete('down');
   if (hasCauchemar(group, faction)) conditions.add('mountedAristocrat');
-  if (figure.stoodAt === Math.floor(battle.step / 4)) conditions.add('stood');
+  if (figure.stoodAt === playerTurn(battle.step)) conditions.add('stood');
   const relevant = reminders.filter(rule => rule.phase === currentPhase && conditions.has(rule.condition) &&
     contextual && figure.state !== 'out' && (current || (currentPhase === 3 && figure.engaged)));
   if (contextual && currentPhase === 1) {
@@ -539,7 +534,7 @@ function figureCard(entry, battle, side, contextual = false) {
       ${figure.state !== 'ready' ? `<span class="chip">${states[figure.state]}</span>` : ''}
     </div>
     ${!contextual || currentPhase === 3 ? stateControls(figure) : ''}
-    ${current && currentPhase === 0 && figure.recoveredAt !== Math.floor(battle.step / 4) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
+    ${current && currentPhase === 0 && figure.recoveredAt !== playerTurn(battle.step) && ['down', 'stunned', 'fleeing'].includes(figure.state) ?
       `<div class="actions">${button({ down: 'Confirmer le relevé', stunned: 'Passer à terre', fleeing: 'Ralliement réussi' }[figure.state], 'recover')}
       ${figure.state === 'fleeing' ? button('Ralliement échoué', 'failed-rally') : ''}</div>` : ''}
     ${targetEvent && figure.state === 'out' ? lossAttribution(battle, side, targetEvent) : ''}
@@ -888,7 +883,7 @@ app.addEventListener('submit', event => {
   event.preventDefault();
   const battle = data.battle;
   const { figure, side } = context(form);
-  const turn = Math.floor(battle.step / 4);
+  const turn = playerTurn(battle.step);
   if (!figure || figure.chargeAt === turn || phase(battle) !== 1 || turnStage(battle) !== 0 ||
       side !== activeIndex(battle) || figure.engaged || figure.state !== 'ready' || figure.stoodAt === turn) return;
   const success = event.submitter?.value === 'success';
@@ -945,7 +940,7 @@ app.addEventListener('change', async ({ target }) => {
     commit(current => {
       if (target.matches('[data-state]')) updateFigure(current, figure, target.value);
       if (target.matches('[data-engaged]')) figure.engaged = target.checked;
-      if (target.matches('[data-ran]')) figure.ranAt = target.checked ? Math.floor(current.step / 4) : null;
+      if (target.matches('[data-ran]')) figure.ranAt = target.checked ? playerTurn(current.step) : null;
       if (target.matches('[data-attribution]')) {
         const event = latestLoss(current, figure);
         event.by = target.value || null;
@@ -1105,10 +1100,10 @@ app.addEventListener('click', async event => {
     }
     case 'recover':
       commit(current => {
-        figure.recoveredAt = Math.floor(battle.step / 4);
+        figure.recoveredAt = playerTurn(battle.step);
         current.events.push({ ...eventBase(current), type: 'recovery', target: figure.id, from: figure.state });
         if (figure.state === 'fleeing') current.events.push({ ...eventBase(current), type: 'rally', target: figure.id, outcome: 'réussi' });
-        if (figure.state === 'down') figure.stoodAt = Math.floor(battle.step / 4);
+        if (figure.state === 'down') figure.stoodAt = playerTurn(battle.step);
         updateFigure(current, figure, figure.state === 'stunned' ? 'down' : 'ready');
       });
       break;

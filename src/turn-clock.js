@@ -1,4 +1,6 @@
-export const playerTurn = step => Math.floor(step / 4);
+import { phases } from './games/mordheim.js';
+
+export const playerTurn = step => Math.floor(step / phases.length);
 
 export function startTurnClock(step, now = Date.now()) {
   return { turn: playerTurn(step), startedAt: now, elapsedMs: 0, completed: [] };
