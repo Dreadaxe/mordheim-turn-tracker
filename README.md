@@ -1,4 +1,24 @@
-# Old World Tracker
+# Atelier — fork de Turner Overdrive
+
+Cette branche reprend l’historique de [Turner Overdrive](https://github.com/gwildar/turner-overdrive) à partir de la révision `cfb4118`, sous [licence MIT](LICENCE). Elle sert de base à l’adaptation de l’Atelier à plusieurs jeux.
+
+Le jeu fonctionnel sur cette branche est **Warhammer: The Old World**. La [branche Atelier Mordheim](https://github.com/Dreadaxe/mordheim-turn-tracker/tree/atelier-tour) sert de référence pour porter ses données, ses règles et ses écrans spécifiques.
+
+| Jeu ou édition | État dans ce fork |
+| --- | --- |
+| The Old World | Intégré par Turner Overdrive |
+| Mordheim | À porter depuis l’Atelier |
+| Warhammer Armies Project | À intégrer |
+| Warhammer Battle 3e, 4e, 5e, 6e, 7e | À intégrer séparément |
+
+Pour lancer le fork avec la version de Node indiquée dans `.nvmrc` :
+
+```sh
+npm ci
+npm run dev
+```
+
+## Documentation de Turner Overdrive
 
 A turn tracker and phase reference tool for Warhammer: The Old World. Import your army list from [Old World Builder](https://old-world-builder.com), then step through each game phase with contextual reminders for special rules, magic items, spells, charge ranges, and shooting profiles.
 
