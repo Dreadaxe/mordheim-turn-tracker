@@ -51,6 +51,10 @@ export function homeShell(main) {
         </header>
 `,
         main: `
+          <nav aria-label="Choix du jeu" class="max-w-2xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-3 text-sm">
+            <span aria-current="true" class="font-semibold text-wh-text">The Old World</span>
+            <a href="/mordheim/index.html" class="text-wh-accent underline underline-offset-4">Mordheim</a>
+          </nav>
           ${renderWhatsNew()}
           ${main}
         `,

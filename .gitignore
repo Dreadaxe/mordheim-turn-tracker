@@ -29,3 +29,6 @@ dist-ssr
 .superpowers
 test-results
 playwright-report
+
+# Built by the Mordheim subproject
+/public/mordheim/

@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:mordheim": "npm --prefix mordheim run build -- --outDir ../public/mordheim --emptyOutDir",
+    "predev": "npm run build:mordheim",
+    "prebuild": "npm run build:mordheim",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

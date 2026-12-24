@@ -1,0 +1,10 @@
+{
+  "format": "mordheim-tracker/roster",
+  "version": 1,
+  "name": "La Cavalcade Maudite",
+  "faction": "Cavalcade Maudite",
+  "groups": [
+    {"name":"Comte Vesper","profile":"Aristocrate","kind":"hero","count":1,"equipment":["épée","paire de pistolets de duel","dague"]},
+    {"name":"Les Masques de Cendre","profile":"Serviteur (Thrall)","kind":"henchman","count":3,"equipment":["arc","dague"]}
+  ]
+}

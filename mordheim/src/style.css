@@ -1,0 +1,365 @@
+@font-face {
+  font-family: "Schoensperger Fr";
+  src: url("./fonts/schoensperger-fr.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  --title-font: "Schoensperger Fr", Georgia, serif;
+  --bg: #161815;
+  --panel: #22251f;
+  --inset: #1b1e19;
+  --line: #44483b;
+  --muted: #bbbbaa;
+  --text: #f3eddf;
+  --gold: #e4be83;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+.masthead {
+  min-height: 70px; padding: 12px clamp(16px, 5vw, 72px); display: flex;
+  justify-content: space-between; align-items: center; gap: 12px;
+  background: #1b1f19; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font: 400 clamp(17px, 3vw, 23px) var(--title-font) }
+.brand img { border-radius: 8px }
+#offline { color: var(--muted); font-size: .875rem; text-align: right }
+#offline.ready { color: #b6d59a }
+#offline.ready::before { content: '●'; margin-right: .5em; font-size: .75em }
+main { width: min(1240px, 100%); margin: auto; padding: 0 clamp(14px, 4vw, 50px) 25px }
+footer { text-align: center; color: var(--muted); font-size: .875rem; padding: 16px }
+.intro { padding: clamp(24px, 5vw, 52px) 0 25px }
+.eyebrow { color: var(--gold); text-transform: uppercase; letter-spacing: .14em; font-size: .875rem; margin: 0 0 6px }
+h1, h2, h3 { font-family: var(--title-font); font-weight: 400; line-height: 1.15; margin: 0 }
+h1 { font-size: clamp(2rem, 6vw, 3.65rem); overflow-wrap: anywhere }
+h2 { font-size: 1.55rem; overflow-wrap: anywhere }
+h3 { font-size: 1.17rem }
+h4 { margin: 15px 0 5px }
+p { margin: .55rem 0 }
+.intro > p:last-child, .muted { color: var(--muted) }
+.setup-grid, .battle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: clamp(14px, 2.5vw, 24px); min-width: 0 }
+.row-title, .actions, .figure-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.row-title { justify-content: space-between; margin-bottom: 10px }
+.chip { color: var(--gold); border: 1px solid #6c604b; border-radius: 999px; padding: 3px 9px; font-size: .875rem; white-space: nowrap }
+.chip.validated { color: #b6d59a; border-color: #546048 }
+label { display: grid; gap: 4px; font-size: .875rem; margin-bottom: 9px; min-width: 0 }
+input, textarea, select, button { font: inherit; color: var(--text) }
+input:not([type=checkbox]), select, textarea {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--inset); font-size: 1rem;
+}
+textarea { resize: vertical }
+input::placeholder, textarea::placeholder { color: #a7a797 }
+input[type=checkbox] { accent-color: var(--gold); width: 19px; height: 19px }
+.check { display: flex; align-items: center; gap: 7px; min-height: 44px }
+button, .file-button {
+  background: #30342b; border: 1px solid #595c4f; border-radius: 7px; padding: 8px 12px; min-height: 44px;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin: 0; font-size: .875rem;
+}
+button:hover, .file-button:hover { border-color: var(--gold) }
+button:disabled { opacity: .48; cursor: default }
+button.primary { background: var(--gold); color: #201910; font-weight: 700; border-color: var(--gold) }
+button.quiet { background: transparent }
+.file-button { position: relative; overflow: hidden }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+:focus-visible, .file-button:focus-within { outline: 2px solid #f3d9ad; outline-offset: 3px }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px }
+.editor { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px }
+.editor > .actions, .unresolved { margin-top: 12px }
+.edit-row, .figure { background: var(--inset); border: 1px solid var(--line); padding: 11px; border-radius: 9px; margin: 8px 0 }
+.figure.out { border-color: #8e6054 }
+figure strong, .figure strong { overflow-wrap: anywhere }
+.figure-controls label:first-child { flex: 1; min-width: 120px }
+.unresolved { background: #332b20; padding: 10px; border-radius: 7px }
+.unresolved select { width: auto; max-width: 100% }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 }
+summary { color: var(--gold); cursor: pointer }
+.coverage, .kickoff, .export, .end { margin-top: 16px }
+.turnbar { position: sticky; top: 0; z-index: 1; padding: 14px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: #20241d }
+.turnbar h1 { font-size: clamp(1.35rem, 4vw, 2.25rem) }
+.stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 10px 0 }
+.phase-notes { margin: 14px 0 }
+.rule { color: #e7deca; border-left: 2px solid #92774f; padding: 4px 8px; overflow-wrap: anywhere }
+.gear { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere }
+.rout { margin-top: 12px; padding: 12px; border: 1px solid #68583d; border-radius: 7px }
+.rout label { max-width: 320px }
+a { color: var(--gold) }
+.group { padding-top: 10px; margin-top: 12px; border-top: 1px solid var(--line) }
+.group h3 .muted { font: .875rem system-ui, sans-serif }
+.export textarea { margin-top: 5px }
+.export .actions { margin: 10px 0 }
+.post-figure { margin: 8px 0; display: flex; gap: 8px; align-items: center; justify-content: space-between }
+.post-figure label, label:has([data-group-xp]) { max-width: 140px }
+#notice:not(:empty) { padding: 8px 12px; margin: 8px 0; color: var(--gold); background: #332b20; border-radius: 6px }
+@media (max-width: 700px) {
+  .setup-grid, .battle-grid { grid-template-columns: 1fr }
+  .turnbar { margin-inline: -8px; padding: 8px }
+  .turnbar .actions { gap: 4px }
+  .turnbar button { padding-inline: 5px; flex: 1 }
+}
+
+.movement-steps { margin-bottom: 0 }
+.movement-steps > li + li { margin-top: 1rem }
+.rule-items { padding-left: 1.15rem; margin-top: .4rem }
+.rule-items li + li { margin-top: .4rem }
+
+.stat-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: .4rem; margin-top: .5rem }
+.profile-stats { display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0 }
+.profile-stats > div { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .55rem }
+.profile-stats dt, .profile-stats dd { display: inline; margin: 0 }
+.profile-stats dd { font-weight: bold; margin-left: .3rem }
+.weapon-profiles { display: grid; gap: .5rem; margin-top: .65rem }
+.weapon-profile { padding: .5rem .65rem; border-left: 2px solid #92774f; background: var(--inset); overflow-wrap: anywhere }
+.weapon-profile p { margin: .25rem 0 }
+.battle-roster { margin-top: 16px }
+.battle-roster > summary { padding: .5rem 0 }
+.phase-cards > .team:only-child { grid-column: 1 / -1 }
+
+/* The turn reads as a field journal, with navigation outside the working area. */
+.setup-shell, .battle-shell {
+  --violet: #c3a9ed;
+  --jade: #8bc7ad;
+  --rose: #eea59e;
+  --amber: #e4be83;
+  --phase-accent: var(--violet);
+  padding-bottom: 82px;
+}
+.tone-1 { --phase-accent: var(--jade) }
+.tone-2 { --phase-accent: var(--rose) }
+.tone-3 { --phase-accent: var(--amber) }
+.setup-shell > .stage { margin-top: 20px }
+.stage { padding: 0; list-style: none; gap: 7px }
+.stage li {
+  --milestone: var(--violet);
+  display: grid;
+  gap: 6px;
+  padding: 5px 3px;
+  text-align: center;
+  font-size: .875rem;
+  color: var(--muted);
+}
+.stage li[data-tone="1"] { --milestone: var(--jade) }
+.stage li[data-tone="2"] { --milestone: var(--rose) }
+.stage li[data-tone="3"] { --milestone: var(--amber) }
+.stage li::before {
+  content: "";
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.stage li.passed::before { background: color-mix(in srgb, var(--milestone) 55%, var(--panel)) }
+.stage li[aria-current] { color: var(--text); font-weight: 700 }
+.stage li[aria-current]::before { background: var(--milestone); height: 4px }
+.turnbar { background: #191c18; border-radius: 0 0 10px 10px; padding: 10px 14px 2px }
+.turn-head { display: flex; gap: 12px; align-items: center; justify-content: space-between }
+.turn-head h1 { font-size: clamp(1.13rem, 3vw, 1.65rem) }
+.turn-head .eyebrow { font-size: .875rem; margin-bottom: 2px }
+.turn-label, .turn-markers { display: flex; flex-wrap: wrap; align-items: center }
+.turn-label { gap: 4px 8px }
+.turn-markers { gap: 4px }
+.turn-marker { width: .55rem; height: .55rem; border: 1px solid currentColor; flex: none }
+.turn-marker.current { background: currentColor }
+.battle-content { max-width: 860px; margin: auto }
+.decision-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .35rem 1rem; margin: 24px 0 16px; border-left: 3px solid var(--phase-accent); padding-left: 12px }
+.decision-title .eyebrow { color: var(--phase-accent) }
+.decision-title h2 { font-size: clamp(1.65rem, 5vw, 2.35rem) }
+.stage-count { color: var(--muted); font-size: .85rem; margin: 0; font-variant-numeric: tabular-nums }
+.phase-cards-single { grid-template-columns: minmax(0, 1fr) }
+.phase-cards > .panel { padding: 0; background: transparent; border: 0 }
+.phase-cards .figure { padding: 12px 14px; background: var(--panel) }
+.phase-cards .figure .row-title { margin-bottom: 2px }
+.phase-cards .figure-controls { justify-content: space-between }
+.phase-cards .figure-controls label:first-child { flex: 0 1 190px }
+.phase-notes > summary { color: var(--phase-accent); font-weight: 600 }
+.phase-notes[open] > summary { margin-bottom: 10px }
+.phase-notes .rule-items > li { position: relative }
+.phase-notes .rule-items > li::marker { color: transparent }
+.phase-notes .rule-items > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1.05rem;
+  inset-block-start: .49em;
+  width: .68rem;
+  height: .52rem;
+  background: var(--phase-accent);
+  clip-path: polygon(0 0, 60% 0, 100% 50%, 60% 100%, 0 100%);
+}
+.allowance { color: var(--phase-accent); font-variant-numeric: tabular-nums }
+.briefing { white-space: pre-wrap }
+.step-dock {
+  position: fixed; z-index: 3; inset: auto 0 0;
+  background: #191c18; border-top: 1px solid var(--line);
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+}
+.step-dock-inner { max-width: 860px; margin: auto; display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px }
+.step-dock button { min-height: 48px; font-size: 1rem }
+.battle-shell .step-dock .primary { background: var(--phase-accent); border-color: var(--phase-accent) }
+.setup-decision { max-width: 720px }
+.first-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; border: 0; padding: 0; margin: 0 }
+.first-choice legend { margin-bottom: 10px }
+.first-choice label { display: flex; align-items: center; min-height: 62px; padding: 12px; margin: 0; border: 1px solid var(--line); border-radius: 8px }
+.first-choice label:has(:checked) { border-color: var(--gold); background: var(--inset) }
+.first-choice input { accent-color: var(--gold) }
+@media (max-width: 600px) {
+  .turn-head { align-items: start; gap: 6px }
+  .turn-head .actions { justify-content: end; gap: 4px }
+  .turn-head button { font-size: .875rem; min-height: 42px; padding-inline: 5px }
+  .stage { gap: 4px }
+  .stage li { font-size: .81rem; overflow-wrap: anywhere }
+}
+
+.figure-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap }
+.figure-heading strong { display: block }
+.figure-heading small { display: block; color: var(--muted); font-size: .875rem }
+.figure-heading .profile-stats { margin: 0 }
+.phase-cards > .team > h2 { font-size: 1.15rem; color: var(--phase-accent); margin-bottom: .65rem }
+.phase-cards .figure { border-radius: 6px }
+.phase-cards .figure-controls { margin-top: .5rem }
+.shot-targets summary { font-weight: 600 }
+.charge-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: end; margin-top: .5rem }
+.charge-form label { margin: 0; flex: 1 1 200px }
+.decision-result { color: var(--phase-accent) }
+.shot-targets { margin-top: 16px }
+.target-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0 }
+.target-row + .target-row { border-top: 1px solid var(--line) }
+.target-row label { margin: 0; flex: 0 1 155px }
+.target-actions { flex: 0 1 175px; min-width: 0 }
+.target-actions label + label { margin-top: .5rem }
+
+.phase-cards .movement-card { padding: 4px 9px }
+.movement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.45rem 2.2rem minmax(0, 16rem) 5rem;
+  gap: .35rem;
+  align-items: center;
+  min-height: 44px;
+}
+.movement-row > strong { display: flex; min-width: 0; white-space: nowrap }
+.movement-row > strong > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.movement-member { flex: none; white-space: pre }
+.movement-stat { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums }
+.movement-row .allowance { white-space: nowrap; text-align: right }
+.movement-action { display: flex; justify-content: flex-end; white-space: nowrap }
+.movement-action button { min-height: 44px; padding-inline: .5rem }
+.movement-action .check { margin: 0; gap: .25rem; display: flex }
+.movement-detail { border-top: 1px solid var(--line); padding-block: .5rem }
+@media (max-width: 600px) {
+  .movement-row {
+    grid-template-columns: minmax(0, 1fr) 1.65rem 1.35rem 8.6rem 3.75rem;
+    gap: .25rem;
+    font-size: .875rem;
+  }
+  .movement-row .allowance { font-size: .82rem }
+  .movement-action button { padding-inline: .3rem; font-size: .82rem }
+  .movement-action .check { font-size: .82rem }
+}
+
+.turn-tests { margin-bottom: 14px }
+.turn-tests .rule { margin-top: .75rem }
+.turn-tests ul { margin-block: .35rem; padding-left: 1.25rem }
+
+.movement-batch { margin: 4px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel) }
+.movement-batch > summary { padding: 1px 9px; color: var(--text) }
+.movement-batch > summary::-webkit-details-marker { display: none }
+.movement-batch .batch-action { color: var(--muted); font-size: .82rem }
+.movement-batch[open] > summary { border-bottom: 1px solid var(--line) }
+.movement-members { padding: 0 7px }
+@media (pointer: fine) {
+  .movement-batch > summary { min-height: 34px }
+}
+.tone-1 details.phase-notes:not([open]) { padding-block: 0 }
+.tone-1 details.phase-notes:not([open]) > summary { min-height: 44px; align-content: center }
+
+.shot-thresholds { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin: .35rem 0 }
+.shot-thresholds > div { display: flex; align-items: baseline; gap: .35rem }
+.shot-thresholds dt { color: var(--muted); font-size: .875rem }
+.shot-thresholds dd { margin: 0; color: var(--phase-accent); font-weight: 700 }
+
+.melee-loadout, .melee-weapons li { border-top: 1px solid var(--line); padding-top: .35rem; margin-top: .45rem }
+.melee-base, .melee-weapon-line, .combat-wounds { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem }
+.melee-base { color: var(--muted); font-variant-numeric: tabular-nums }
+.melee-base strong, .melee-weapon-line span { color: var(--phase-accent) }
+.melee-weapons { list-style: none; padding: 0; margin: .35rem 0 0 }
+.melee-weapons .gear { margin: .2rem 0 }
+.combat-wounds { margin-top: .4rem; font-variant-numeric: tabular-nums }
+.combat-wounds output { min-width: 3rem; text-align: center; font-weight: 700 }
+.combat-rule { margin: .7rem 0 }
+.rule-popover { color: var(--text); background: var(--panel); width: min(32rem, calc(100vw - 2rem)); max-height: 80vh }
+.rule-popover::backdrop { background: rgb(0 0 0 / 40%) }
+
+button.rule-term {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .15em;
+}
+button.rule-term:hover { color: var(--phase-accent) }
+
+.engagement-link { margin-block: .4rem }
+
+button.charge-trigger {
+  justify-self: end;
+  padding-inline: .5rem;
+  color: var(--phase-accent);
+  background: transparent;
+  border-color: currentColor;
+}
+
+.turn-timer { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .55rem; margin-top: .35rem }
+.turn-timer span { color: var(--muted); font-size: .85rem }
+.turn-timer time, .turn-times td:last-child { color: var(--gold); font-variant-numeric: tabular-nums }
+.turn-timer time { margin-inline-start: .2rem; font-weight: 700 }
+.turn-timer button { min-height: 34px; padding: 2px .5rem }
+.turn-times { margin-block: .75rem }
+.turn-times table { width: 100%; margin-top: .6rem; border-collapse: collapse; text-align: left }
+.turn-times :is(th, td) { padding: .3rem .5rem; border-bottom: 1px solid var(--line) }
+.turn-times tbody th { font-weight: normal }
+
+.wound-guide { margin-block: .75rem }
+.wound-guide output { color: var(--phase-accent); font-weight: 700 }
+.injury-results { display: flex; flex-wrap: wrap; gap: .45rem .9rem }
+.injury-results > div { display: flex; gap: .4rem; align-items: baseline }
+.injury-results dt { font-weight: 700 }
+.injury-results dd { margin: 0 }
+
+.wound-guide fieldset { margin-block: .6rem }
+.campaign-guide { margin-block: .75rem }
+.campaign-guide .check { margin-block: 0; min-height: 36px }
+.campaign-guide li > p { margin-block: .15rem .5rem }
+
+.melee-weapon-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4ch, 28%) 4ch minmax(3ch, max-content);
+  gap: .15rem .55rem;
+  font-variant-numeric: tabular-nums;
+}
+.melee-weapon-line > button { justify-self: start; text-align: left; min-width: 0; overflow-wrap: anywhere }
+.melee-weapon-line .weapon-role { grid-column: 1 / -1 }
+.melee-weapon-line .rule-term { font-weight: 700 }
+.melee-weapon-line small { color: var(--muted) }
+.melee-dagger { margin-block: .2rem; min-height: 34px }
+
+.game-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: .65rem 1rem;
+  font-size: .9rem;
+}
+
+.game-switcher a {
+  text-underline-offset: .2em;
+}

@@ -36,7 +36,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // The Battle Builder catalog is only needed to import a .bb.json
         // list: cached the first time it's used, not downloaded up front
-        globIgnores: ["**/battle-builder-catalog-*.js"],
+        globIgnores: ["**/battle-builder-catalog-*.js", "mordheim/**"],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/battle-builder-catalog-.*\.js$/,
@@ -48,6 +48,7 @@ export default defineConfig({
           },
         ],
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/mordheim(?:\/|$)/],
         cleanupOutdatedCaches: true,
       },
     }),

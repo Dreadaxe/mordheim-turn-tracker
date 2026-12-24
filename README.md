@@ -2,12 +2,12 @@
 
 Cette branche reprend l’historique de [Turner Overdrive](https://github.com/gwildar/turner-overdrive) à partir de la révision `cfb4118`, sous [licence MIT](LICENCE). Elle sert de base à l’adaptation de l’Atelier à plusieurs jeux.
 
-Le jeu fonctionnel sur cette branche est **Warhammer: The Old World**. La [branche Atelier Mordheim](https://github.com/Dreadaxe/mordheim-turn-tracker/tree/atelier-tour) sert de référence pour porter ses données, ses règles et ses écrans spécifiques.
+Le choix du jeu est disponible dans les écrans d’accueil. **The Old World** utilise Turner, tandis que **Mordheim** charge le module autonome porté depuis la [branche Atelier Mordheim](https://github.com/Dreadaxe/mordheim-turn-tracker/tree/atelier-tour) (révision `6ce65ed`). Les deux applications ont leurs propres sauvegardes et caches hors ligne. Les sauvegardes de l’ancien chemin `/atelier/` restent accessibles sur ce chemin.
 
 | Jeu ou édition | État dans ce fork |
 | --- | --- |
 | The Old World | Intégré par Turner Overdrive |
-| Mordheim | À porter depuis l’Atelier |
+| Mordheim | Intégré depuis l’Atelier |
 | Warhammer Armies Project | À intégrer |
 | Warhammer Battle 3e, 4e, 5e, 6e, 7e | À intégrer séparément |
 

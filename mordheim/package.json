@@ -1,0 +1,17 @@
+{
+  "name": "mordheim-tracker",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tests/import.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vite": "^8.4.1"
+  },
+  "private": true
+}
